@@ -42,8 +42,13 @@ def build_hf_job_spec(
     manifest: str = "/outputs/benchmark/private_scene_manifest.jsonl",
     extra_args: list[str] | None = None,
     mode: str = "vllm",
+    kubricount_manifest: str | None = None,
+    transfer_model: str = "google/gemma-4-26B-A4B-it",
+    output_dir: str = "/outputs/results/phase3",
+    resume: bool = True,
+    skip_gemma4: bool = False,
 ) -> HFJobSpec:
-    """Construct an HF Jobs configuration for vLLM inference or Halo training."""
+    """Construct an HF Jobs configuration for vLLM inference, full Phase 3 pipeline, or Halo training."""
     if mode == "vllm":
         image = VLLM_HALO_IMAGE
         inner_cmd = [
@@ -61,13 +66,36 @@ def build_hf_job_spec(
         ]
         if extra_args:
             inner_cmd.extend(extra_args)
+    elif mode == "pipeline":
+        image = VLLM_HALO_IMAGE
+        inner_cmd = [
+            "python3",
+            "-m",
+            "competition.temp_alloc.compute.run_phase3_pipeline",
+            "--benchmark-manifest",
+            manifest,
+            "--output-dir",
+            output_dir,
+            "--primary-model",
+            model_id,
+            "--transfer-model",
+            transfer_model,
+        ]
+        if kubricount_manifest:
+            inner_cmd.extend(["--kubricount-manifest", kubricount_manifest])
+        if resume:
+            inner_cmd.append("--resume")
+        if skip_gemma4:
+            inner_cmd.append("--skip-gemma4")
+        if extra_args:
+            inner_cmd.extend(extra_args)
     elif mode == "halo":
         image = HOPPER_HALO_IMAGE
         inner_cmd = list(extra_args or [])
         if not inner_cmd:
             raise ValueError("mode='halo' requires extra_args containing the Halo command")
     else:
-        raise ValueError(f"Unsupported mode {mode!r}; expected 'vllm' or 'halo'")
+        raise ValueError(f"Unsupported mode {mode!r}; expected 'vllm', 'halo', or 'pipeline'")
 
     bootstrap = (
         "mkdir -p /outputs/hf /outputs/tmp /outputs/results && "
@@ -85,12 +113,13 @@ def build_hf_job_spec(
         "VLLM_USE_V2_MODEL_RUNNER": "1",
         "VLLM_SERVER_DEV_MODE": "0",
     }
+    default_name = "halo-temp-alloc-phase3-pipeline" if mode == "pipeline" else f"halo-temp-alloc-{stage}"
     return HFJobSpec(
         image=image,
         command=["bash", "-lc", bootstrap],
         flavor=flavor,
         timeout=timeout,
-        name=job_name or f"halo-temp-alloc-{stage}",
+        name=job_name or default_name,
         env=env,
         bucket_source=bucket_source,
     )
@@ -123,7 +152,12 @@ def _cli() -> int:
     parser.add_argument("--flavor", default="h200")
     parser.add_argument("--timeout", default="3h")
     parser.add_argument("--manifest", default="/outputs/benchmark/private_scene_manifest.jsonl")
-    parser.add_argument("--mode", choices=("vllm", "halo"), default="vllm")
+    parser.add_argument("--kubricount-manifest", default=None)
+    parser.add_argument("--transfer-model", default="google/gemma-4-26B-A4B-it")
+    parser.add_argument("--output-dir", default="/outputs/results/phase3")
+    parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--skip-gemma4", action="store_true")
+    parser.add_argument("--mode", choices=("vllm", "halo", "pipeline"), default="vllm")
     parser.add_argument("--job-name", default=None)
     parser.add_argument("--namespace", default=None)
     parser.add_argument("--dry-run", action="store_true")
@@ -140,6 +174,11 @@ def _cli() -> int:
         manifest=args.manifest,
         extra_args=args.extra_arg or None,
         mode=args.mode,
+        kubricount_manifest=args.kubricount_manifest,
+        transfer_model=args.transfer_model,
+        output_dir=args.output_dir,
+        resume=args.resume,
+        skip_gemma4=args.skip_gemma4,
     )
     if args.dry_run:
         payload = {
