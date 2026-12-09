@@ -14,7 +14,7 @@
     "epochs": 3.0,
     "train_runtime_seconds": 3318,
     "total_rollouts": 1404,
-    "total_generation_tokens": 66180,
+    "total_generation_tokens": 66176,
     "eval_confirmatory_minutes_trained": 0.95,
     "eval_all_splits_minutes_trained": 2.42
   },
@@ -280,7 +280,7 @@
         -0.004536449200166412,
         0.007755177105361014
       ],
-      "wilcoxon_p": 0.7244315898106375,
+      "wilcoxon_p": 0.8399946671832217,
       "permutation_p": 0.6653033469665304
     },
     "trained_vs_phase3_opt_5d": {
@@ -292,7 +292,7 @@
         -0.0007121613647442582,
         0.011083604134526161
       ],
-      "wilcoxon_p": 0.3620428932592983,
+      "wilcoxon_p": 0.30800819450281303,
       "permutation_p": 0.11812881871181288
     },
     "trained_vs_phase3_tuned_1d": {
@@ -304,7 +304,7 @@
         -0.0023204893831131218,
         0.009411395586485837
       ],
-      "wilcoxon_p": 0.48309966178317776,
+      "wilcoxon_p": 0.41101707116381803,
       "permutation_p": 0.27602723972760274
     },
     "trained_vs_phase3_1_greedy": {
@@ -316,7 +316,7 @@
         -0.005413646271359994,
         0.006768287884381563
       ],
-      "wilcoxon_p": 0.2381645668940665,
+      "wilcoxon_p": 0.6777490031978997,
       "permutation_p": 0.8627213727862721
     }
   }

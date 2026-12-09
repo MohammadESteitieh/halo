@@ -41,10 +41,10 @@ Run this inside Halo 1.3.0 with prepared `confirmatory.jsonl` and both vLLM serv
 
 ## Limits
 
-Trained LoRA still trails Phase 3 static `5_greedy` at `0.171229` and `opt_5d` at `0.167864` because `94.9%` of direct-integer VLM MSE on jars comes from global undercounting bias at `b_hat = -0.42150` that temperature selection cannot remove. KubriCount Phase 4 evaluation is confounded by the hardcoded jelly-bean jar prompt, so `713/750` VLM calls returned `"0"` and `98.0%` of episodes fell back on both arms. Public Hugging Face checkpoint and dataset URLs, public writeup URL, X post, and clean-checkout single-node H100 reproduction remain pending approval.
+Trained LoRA still trails Phase 3 static `5_greedy` at `0.171229` and `opt_5d` at `0.167864` because `94.9%` of direct-integer VLM MSE on jars at `T = 0.0` comes from global undercounting bias at `b_hat = -0.42150` that temperature selection cannot remove. KubriCount Phase 4 evaluation is confounded by the hardcoded jelly-bean jar prompt, so `713/750` VLM calls returned `"0"` and `98.0%` of episodes fell back on both arms. Public Hugging Face checkpoint and dataset URLs, public writeup URL, X post, and clean-checkout single-node H100 reproduction remain pending approval.
 
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: @MohammadESteitieh, 2026-12-09
+- Rules read and accepted by: @MohammadESteitieh, 2026-12-09; @B2707, 2026-12-09
