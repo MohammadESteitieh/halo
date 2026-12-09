@@ -54,7 +54,7 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --seeds 0 1 2"       # ONE command that reproduces your result
+  command: "python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-url http://localhost:8000/v1 --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-url http://localhost:8001/v1 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --output-dir /tmp/halo_eval/base --seeds 0 1 2"       # ONE command that reproduces your result
   config: "competition/temp_alloc/configs/async_grpo_temp_controller.yaml"        # path of the configuration it uses, if any
   gpus: 2           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -74,7 +74,7 @@ result:
   value: null       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "Phase 3 H100 BF16 sweeps completed across Qwen/Qwen3-VL-30B-A3B-Instruct and google/gemma-4-26B-A4B-it (15,940 real calls; see competition/RESULTS.md). Phase 4 Halo Async-GRPO training and 3-seed eval of Qwen/Qwen3-4B-Instruct-2507 pending execution on Vertex AI 2x H100 Spot."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Phase 3 H100 BF16 sweeps completed across Qwen/Qwen3-VL-30B-A3B-Instruct and google/gemma-4-26B-A4B-it (15,940 real calls; see competition/RESULTS.md). Phase 4 results pending; latest reported Vertex AI Spot job is queued with an A100 trainer and an H100 hosting both vLLM servers (issue #3)."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -109,7 +109,7 @@ finetune:
   dataset: ""           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/temp_alloc/halo_env/dataset_builder.py"      # path of the code that generated it
   generated_with: ["Blender 4.3 Cycles: 330 seeded 3D jars", "HuggingFace: liuchang666/KubriCount (50 L1 scenes)"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --seeds 0 1 2"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-url http://localhost:8000/v1 --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-url http://localhost:8001/v1 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --output-dir /tmp/halo_eval/base --seeds 0 1 2"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -156,9 +156,9 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["competition/RESULTS.md", "competition/results/phase3/results_bundle.json", "competition/results/phase3/preregistered_freeze.json", "competition/results/phase3/confirmatory_arms.json", "competition/results/phase3/report/report.md", "competition/results/phase3/report/pilot_allocations.png", "competition/results/phase3/report/part2_error_and_occlusion.png", "competition/results/phase3/report/confirmatory_forest.png", "competition/results/phase3/report/transfer_benchmarks.png"]       # paths with logs, traces or profiles
-agents: [{name: "Antigravity (T3 Code)", model: "gemini-pro-orchestrator-neon"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Phase 3 complete on GCP NVIDIA H100 80GB HBM3 across all 7 stages (preflight, pilot, dev_val_search, confirmatory, ood_transfer, kubricount_transfer, and gemma4_transfer). Results archived under competition/results/phase3/. Phase 4 Halo Async-GRPO controller training is prepared next."           # free form: anything else the judges should know
-limitations: "Phase 4 Halo Async-GRPO training and 3-seed controller evaluation remain pending on Vertex AI 2x H100 Spot; result.baseline and result.value stay null until real Phase 4 measurements complete."     # free form: where it does not help, what it costs, what you did not test
+agents: [{name: "Antigravity (T3 Code)", model: "gemini-pro-orchestrator-neon"}, {name: "Codex", model: "GPT-6"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "Phase 3 complete on GCP NVIDIA H100 80GB HBM3 across all 7 stages (preflight, pilot, dev_val_search, confirmatory, ood_transfer, kubricount_transfer, and gemma4_transfer). Results archived under competition/results/phase3/. Phase 4 has no completed results; see competition/RESULTS.md for the latest reported job topology."           # free form: anything else the judges should know
+limitations: "Phase 4 results remain pending for the reported A100 trainer and H100 inference job. The eval command is a base-controller example requiring running servers and prepared local data; public checkpoint/data links and clean-checkout single-node H100 reproduction remain unverified. Replace controller-model with the trained served ID and use a separate output directory for trained evaluation. The final training command and hardware configuration must be recorded from the completed run. result.baseline and result.value remain null."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
