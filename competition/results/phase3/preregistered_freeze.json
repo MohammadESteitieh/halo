@@ -1,0 +1,191 @@
+{
+  "timestamp_utc": "2026-12-09T17:54:23.528038+00:00",
+  "primary_model": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+  "transfer_model": "google/gemma-4-26B-A4B-it",
+  "selected_t_cap": 1.3,
+  "selected_grid": [
+    0.0,
+    0.3,
+    0.7,
+    1.0,
+    1.3
+  ],
+  "preflight_selection": {
+    "passed": true,
+    "selected_t_cap": 1.3,
+    "selected_grid": [
+      0.0,
+      0.3,
+      0.7,
+      1.0,
+      1.3
+    ],
+    "evaluations": [
+      {
+        "t_cap": 1.3,
+        "grid": [
+          0.0,
+          0.3,
+          0.7,
+          1.0,
+          1.3
+        ],
+        "passed": true,
+        "per_temperature": {
+          "0.0": {
+            "temperature": 0.0,
+            "total_draws": 40,
+            "valid_count": 40,
+            "truncated_count": 0,
+            "valid_rate": 1.0,
+            "truncated_rate": 0.0,
+            "duplicate_rate": 1.0,
+            "all_identical_scene_rate": 1.0,
+            "failure_counts": {
+              "truncated": 0,
+              "empty": 0,
+              "non_digit": 0,
+              "zero_or_negative": 0,
+              "none": 40
+            }
+          },
+          "0.3": {
+            "temperature": 0.3,
+            "total_draws": 40,
+            "valid_count": 40,
+            "truncated_count": 0,
+            "valid_rate": 1.0,
+            "truncated_rate": 0.0,
+            "duplicate_rate": 0.6333333333333333,
+            "all_identical_scene_rate": 0.3,
+            "failure_counts": {
+              "truncated": 0,
+              "empty": 0,
+              "non_digit": 0,
+              "zero_or_negative": 0,
+              "none": 40
+            }
+          },
+          "0.7": {
+            "temperature": 0.7,
+            "total_draws": 40,
+            "valid_count": 40,
+            "truncated_count": 0,
+            "valid_rate": 1.0,
+            "truncated_rate": 0.0,
+            "duplicate_rate": 0.2,
+            "all_identical_scene_rate": 0.0,
+            "failure_counts": {
+              "truncated": 0,
+              "empty": 0,
+              "non_digit": 0,
+              "zero_or_negative": 0,
+              "none": 40
+            }
+          },
+          "1.0": {
+            "temperature": 1.0,
+            "total_draws": 40,
+            "valid_count": 40,
+            "truncated_count": 0,
+            "valid_rate": 1.0,
+            "truncated_rate": 0.0,
+            "duplicate_rate": 0.26666666666666666,
+            "all_identical_scene_rate": 0.0,
+            "failure_counts": {
+              "truncated": 0,
+              "empty": 0,
+              "non_digit": 0,
+              "zero_or_negative": 0,
+              "none": 40
+            }
+          },
+          "1.3": {
+            "temperature": 1.3,
+            "total_draws": 40,
+            "valid_count": 40,
+            "truncated_count": 0,
+            "valid_rate": 1.0,
+            "truncated_rate": 0.0,
+            "duplicate_rate": 0.1,
+            "all_identical_scene_rate": 0.0,
+            "failure_counts": {
+              "truncated": 0,
+              "empty": 0,
+              "non_digit": 0,
+              "zero_or_negative": 0,
+              "none": 40
+            }
+          }
+        },
+        "failed_temperatures": [],
+        "t0_duplicate_rate": 1.0,
+        "reasons": []
+      }
+    ],
+    "halted_reason": null
+  },
+  "fallback_count": 89.38679992034616,
+  "delta_min": 0.005,
+  "equivalence_margin": 0.005,
+  "power_analysis": {
+    "n_conf": 60,
+    "raw_n": 0,
+    "s_d": 0.0,
+    "delta_min": 0.005,
+    "min_n": 60,
+    "max_n": 150,
+    "clamped": true,
+    "n_conf_available": 100,
+    "power_target_met": true
+  },
+  "pilot_highlights": {
+    "num_scenes": 30,
+    "draws_per_temp": 8,
+    "best_multiset_temps": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "best_multiset_sle": 0.1710906899415133,
+    "best_shared_temp": 0.0,
+    "best_shared_sle": 0.1710906899415133,
+    "dev_selected_temp": 0.0,
+    "cv_multiset_sle": 0.17179098796733988,
+    "cv_shared_sle": 0.17109068994151333,
+    "optimism_multiset": 0.000700298025826579,
+    "optimism_shared": 2.7755575615628914e-17
+  },
+  "part2_nomination": {
+    "nominated_mix": null,
+    "null_mechanism": true,
+    "predicted_advantage": -0.0003396145609430856,
+    "best_subgroup": "high",
+    "fe_omnibus_p": 0.6171459651204219,
+    "occlusion_interaction_p": 2.1582875844763033e-08,
+    "mechanism_summary": "Null mechanism recorded: best simulated mix (0.0, 0.0, 0.0, 0.0, 0.3) yields predicted advantage -0.000340 <= threshold 0.000100 over shared T=0.00 (FE omnibus p=0.6171, CV MSE reduction=-0.000024)."
+  },
+  "part3_surrogate": {
+    "alpha": 5.62341325190349,
+    "loo_rmse": 0.0012104714373249027,
+    "in_sample_r2": 0.9458330628680014,
+    "surrogate_1d_opt": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "surrogate_5d_opt": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "b_eval_1d": 20,
+    "b_eval_5d": 20
+  }
+}

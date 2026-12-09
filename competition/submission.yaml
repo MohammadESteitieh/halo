@@ -57,7 +57,7 @@ run:
   command: "python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --seeds 0 1 2"       # ONE command that reproduces your result
   config: "competition/temp_alloc/configs/async_grpo_temp_controller.yaml"        # path of the configuration it uses, if any
   gpus: 2           # GPUs it needs, 1 to 8, on one node
-  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -74,7 +74,7 @@ result:
   value: null       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "Pending GPU credit activation (Modal/HF/Nebius/Baseten); not yet measured on cloud GPUs."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Phase 3 H100 BF16 sweeps completed across Qwen/Qwen3-VL-30B-A3B-Instruct and google/gemma-4-26B-A4B-it (15,940 real calls; see competition/RESULTS.md). Phase 4 Halo Async-GRPO training and 3-seed eval of Qwen/Qwen3-4B-Instruct-2507 pending execution on Vertex AI 2x H100 Spot."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -155,10 +155,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/RESULTS.md", "competition/results/phase3/results_bundle.json", "competition/results/phase3/preregistered_freeze.json", "competition/results/phase3/confirmatory_arms.json", "competition/results/phase3/report/report.md", "competition/results/phase3/report/pilot_allocations.png", "competition/results/phase3/report/part2_error_and_occlusion.png", "competition/results/phase3/report/confirmatory_forest.png", "competition/results/phase3/report/transfer_benchmarks.png"]       # paths with logs, traces or profiles
 agents: [{name: "Antigravity (T3 Code)", model: "gemini-pro-orchestrator-neon"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Work in progress: full renderer, serving, statistical analysis, and Halo Async-GRPO environment implemented and locally mock-verified; awaiting cloud GPU credit activation to execute real H200/B300 sweeps and training."           # free form: anything else the judges should know
-limitations: "Real GPU sweeps (Qwen3-VL-30B-A3B-Instruct / Gemma-4-26B-A4B-it) and multi-GPU Halo Async-GRPO training remain unmeasured until cloud GPU credits clear. No synthetic or mock results are reported."     # free form: where it does not help, what it costs, what you did not test
+notes: "Phase 3 complete on GCP NVIDIA H100 80GB HBM3 across all 7 stages (preflight, pilot, dev_val_search, confirmatory, ood_transfer, kubricount_transfer, and gemma4_transfer). Results archived under competition/results/phase3/. Phase 4 Halo Async-GRPO controller training is prepared next."           # free form: anything else the judges should know
+limitations: "Phase 4 Halo Async-GRPO training and 3-seed controller evaluation remain pending on Vertex AI 2x H100 Spot; result.baseline and result.value stay null until real Phase 4 measurements complete."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

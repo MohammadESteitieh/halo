@@ -981,3 +981,30 @@ def test_review_regression_guards(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="requires split 'confirmatory'"):
         asyncio.run(run_cli(bad_args))
+
+
+def test_load_scene_manifest_relocated_absolute_image_path(tmp_path: Path) -> None:
+    """load_scene_manifest must resolve relocated absolute paths to <manifest_dir>/images/<name>."""
+    from competition.temp_alloc.serving.vllm_runner import load_scene_manifest  # noqa: PLC0415
+
+    dataset_dir = tmp_path / "relocated_kubricount"
+    img_dir = dataset_dir / "images"
+    img_dir.mkdir(parents=True)
+    local_img = _create_dummy_png(img_dir / "sample_reloc.png")
+    manifest = dataset_dir / "private_scene_manifest.jsonl"
+    manifest.write_text(
+        json.dumps(
+            {
+                "scene_id": "k_reloc_0",
+                "split": "kubricount_transfer",
+                "image_path": "/other/machine/path/kubricount_transfer/images/sample_reloc.png",
+                "true_count": 12,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    loaded = load_scene_manifest(manifest, split_filter=None)
+    assert len(loaded) == 1
+    assert loaded[0]["image_path"] == str(local_img)

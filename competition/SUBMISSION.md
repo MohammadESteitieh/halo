@@ -19,7 +19,7 @@ We built the full end-to-end temperature-allocation experiment and Halo Async-GR
 
 ## Result
 
-Pending cloud GPU credit activation (`result.baseline: null`, `result.value: null`). Zero unmeasured or mock numbers are reported; all code paths, data pipelines, and evaluators have been unit-tested and mock-verified end-to-end locally.
+Phase 3 BF16 sweeps are complete on an NVIDIA H100 80GB GPU across `Qwen/Qwen3-VL-30B-A3B-Instruct` and `google/gemma-4-26B-A4B-it`, and verified outputs live in [RESULTS.md](RESULTS.md) and [results/phase3/results_bundle.json](results/phase3/results_bundle.json). Phase 4 Halo Async-GRPO controller training and 3-seed evaluation remain pending (`result.baseline: null`, `result.value: null`).
 
 ## How to reproduce
 
@@ -27,7 +27,7 @@ Pending cloud GPU credit activation (`result.baseline: null`, `result.value: nul
 python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --seeds 0 1 2
 ```
 
-Requires Halo container runtime + 2x H200 (or disjoint policy/VLM + trainer GPUs as documented in [async_grpo_temp_controller.yaml](temp_alloc/configs/async_grpo_temp_controller.yaml)); runtime pending measurement.
+Requires Halo container runtime + 2x H100 GPUs keeping trainer and rollout server devices disjoint; runtime pending measurement.
 
 ## What it builds on
 
@@ -39,7 +39,7 @@ Requires Halo container runtime + 2x H200 (or disjoint policy/VLM + trainer GPUs
 
 ## Limits
 
-Real GPU sweeps and 2x GPU Halo Async-GRPO training remain unmeasured until cloud GPU credits clear on Modal, Hugging Face, Nebius, or Baseten. Mock-VLM dry runs live solely under temporary storage outside git and are never mixed into results.
+Phase 4 Halo Async-GRPO controller training and 3-seed evaluation remain unmeasured pending Vertex AI 2x H100 Spot execution; no synthetic or mock numbers are reported.
 
 ## Acknowledgment
 

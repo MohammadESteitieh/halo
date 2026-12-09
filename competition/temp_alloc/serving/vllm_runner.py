@@ -399,10 +399,13 @@ def load_scene_manifest(manifest_path: Path, *, split_filter: str | None = None)
         if split_filter is not None and item.get("split") != split_filter:
             continue
         img = Path(str(item["image_path"]))
-        if not img.is_absolute() and not img.exists():
-            candidate = base_dir / img
-            if candidate.exists():
-                item["image_path"] = str(candidate)
+        if not img.exists():
+            candidates = [base_dir / img] if not img.is_absolute() else []
+            candidates.append(base_dir / "images" / img.name)
+            for candidate in candidates:
+                if candidate.exists():
+                    item["image_path"] = str(candidate)
+                    break
         scenes.append(item)
     return scenes
 

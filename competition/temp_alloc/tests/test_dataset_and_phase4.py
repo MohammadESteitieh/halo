@@ -420,6 +420,40 @@ def test_run_phase4_halo_rejects_colliding_ports_and_overlapping_gpus() -> None:
     assert valid.vlm_gpus == ("1",)
     assert valid.trainer_gpus == ("2", "3")
 
+    # allow_colocated_vlm_policy=True permits policy+vlm sharing GPU 0 while keeping trainer disjoint.
+    coloc = run_phase4_halo.validate_topology(
+        policy_vllm_url="http://127.0.0.1:8000",
+        vlm_base_url="http://127.0.0.1:8001/v1",
+        cuda_policy_gpus="0",
+        cuda_vlm_gpu="0",
+        cuda_trainer_gpus="1",
+        allow_colocated_vlm_policy=True,
+    )
+    assert coloc.policy_gpus == ("0",)
+    assert coloc.vlm_gpus == ("0",)
+    assert coloc.trainer_gpus == ("1",)
+
+    # Even with allow_colocated_vlm_policy=True, policy-vs-trainer and vlm-vs-trainer overlaps remain forbidden.
+    with pytest.raises(ValueError, match="Overlapping CUDA_VISIBLE_DEVICES"):
+        run_phase4_halo.validate_topology(
+            policy_vllm_url="http://127.0.0.1:8000",
+            vlm_base_url="http://127.0.0.1:8001/v1",
+            cuda_policy_gpus="1",
+            cuda_vlm_gpu="0",
+            cuda_trainer_gpus="1",
+            allow_colocated_vlm_policy=True,
+        )
+
+    with pytest.raises(ValueError, match="Overlapping CUDA_VISIBLE_DEVICES"):
+        run_phase4_halo.validate_topology(
+            policy_vllm_url="http://127.0.0.1:8000",
+            vlm_base_url="http://127.0.0.1:8001/v1",
+            cuda_policy_gpus="0",
+            cuda_vlm_gpu="1",
+            cuda_trainer_gpus="1",
+            allow_colocated_vlm_policy=True,
+        )
+
 
 def test_run_phase4_halo_eval_only_merges_bundle_and_writes_reports(
     tmp_path: Path,

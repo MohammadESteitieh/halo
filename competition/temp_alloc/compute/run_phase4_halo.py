@@ -139,8 +139,15 @@ def validate_topology(
     cuda_policy_gpus: str | None = None,
     cuda_vlm_gpu: str | None = None,
     cuda_trainer_gpus: str | None = None,
+    allow_colocated_vlm_policy: bool = False,
 ) -> TopologyValidation:
-    """Validate disjoint HTTP ports and non-overlapping ``CUDA_VISIBLE_DEVICES`` assignments."""
+    """Validate disjoint HTTP ports and CUDA GPU assignments across roles.
+
+    By default, all three roles (``policy``, ``vlm``, ``trainer``) must use disjoint CUDA devices.
+    When ``allow_colocated_vlm_policy=True``, HTTP-only ``vlm`` and ``policy`` may share a GPU
+    (e.g., on a 2-GPU node), while ``policy``-vs-``trainer`` and ``vlm``-vs-``trainer`` overlaps
+    remain forbidden so NCCL weight synchronization always has distinct devices.
+    """
     policy_ep = parse_endpoint(policy_vllm_url, label="--policy-vllm-url")
     vlm_ep = parse_endpoint(vlm_base_url, label="--vlm-base-url")
 
@@ -166,6 +173,8 @@ def validate_topology(
         for j in range(i + 1, len(role_sets)):
             role_b, set_b = role_sets[j]
             if not set_b:
+                continue
+            if allow_colocated_vlm_policy and {role_a, role_b} == {"policy", "vlm"}:
                 continue
             overlap = sorted(set_a & set_b)
             if overlap:
@@ -756,6 +765,7 @@ def run_phase4(
     cuda_trainer_gpus: str | None,
     base_eval_summary_path: Path | None = None,
     vlm_model_override: str | None = None,
+    allow_colocated_vlm_policy: bool = False,
 ) -> dict[str, Any]:
     """Orchestrate topology validation, dataset build, Halo training, 3-seed eval, and bundle merge."""
     seeds = parse_seeds(seeds_str)
@@ -765,6 +775,7 @@ def run_phase4(
         cuda_policy_gpus=cuda_policy_gpus,
         cuda_vlm_gpu=cuda_vlm_gpu,
         cuda_trainer_gpus=cuda_trainer_gpus,
+        allow_colocated_vlm_policy=allow_colocated_vlm_policy,
     )
     config_data = load_yaml_config(config)
 
@@ -954,6 +965,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional override for frozen VLM served model ID.",
     )
+    parser.add_argument(
+        "--allow-colocated-vlm-policy",
+        action="store_true",
+        help="Permit HTTP-only frozen VLM and policy vLLM to share a GPU while keeping trainer GPUs disjoint.",
+    )
     return parser.parse_args(argv)
 
 
@@ -979,6 +995,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         cuda_trainer_gpus=args.cuda_trainer_gpus,
         base_eval_summary_path=args.base_eval_summary,
         vlm_model_override=args.vlm_model,
+        allow_colocated_vlm_policy=args.allow_colocated_vlm_policy,
     )
     return 0
 
