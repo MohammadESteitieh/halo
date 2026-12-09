@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import subprocess
+import sys
 import tarfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -649,3 +651,33 @@ def test_run_phase4_halo_eval_only_merges_bundle_and_writes_reports(
     assert merged_no_base["halo_controller"]["seed_evals"] == []
     assert (out_dir_no_base / "halo_controller.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
     assert "## Halo Async-GRPO Controller" in (out_dir_no_base / "report.md").read_text(encoding="utf-8")
+
+
+def test_runtime_imports_succeed_without_bpy_or_matplotlib() -> None:
+    """Dataset verifier and Phase 4 trainer/evaluator helpers must import cleanly in halo:hopper without bpy or matplotlib."""
+    code = (
+        "import importlib.abc, sys\n"
+        "BLOCKED = ('bpy', 'bmesh', 'matplotlib')\n"
+        "class _Blocker(importlib.abc.MetaPathFinder):\n"
+        "    def find_spec(self, fullname, path, target=None):\n"
+        "        root = fullname.split('.')[0]\n"
+        "        if root in BLOCKED:\n"
+        "            raise ModuleNotFoundError(f'No module named {root!r}', name=root)\n"
+        "        return None\n"
+        "sys.meta_path.insert(0, _Blocker())\n"
+        "from competition.temp_alloc.compute import run_phase4_halo  # noqa: F401\n"
+        "from competition.temp_alloc.renderer import verify_dataset  # noqa: F401\n"
+        "from competition.temp_alloc.halo_env import dataset_builder  # noqa: F401\n"
+        "import importlib.util\n"
+        "if importlib.util.find_spec('torch') is not None:\n"
+        "    from competition.temp_alloc.halo_env import eval_controller  # noqa: F401\n"
+        "print('IMPORTS_WITHOUT_OPTIONAL_DEPS_OK')\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Import check failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "IMPORTS_WITHOUT_OPTIONAL_DEPS_OK" in proc.stdout

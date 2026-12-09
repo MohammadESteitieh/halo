@@ -1,13 +1,23 @@
 """Jar cavity SDFs, glass jar and lid meshes, and 3D jelly bean templates."""
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-import bpy
-
-# isort: split
-import bmesh
 import numpy as np
+
+if TYPE_CHECKING:
+    import bmesh
+    import bpy
+else:
+    try:
+        import bmesh
+        import bpy
+    except ImportError:
+        bmesh = None  # type: ignore[assignment]
+        bpy = None  # type: ignore[assignment]
 
 ID_JAR_SHAPES: tuple[str, ...] = ("cylinder_mason", "wide_apothecary", "tall_olive")
 OOD_JAR_SHAPES: tuple[str, ...] = ("hexagonal_prism", "tapered_bulb", "square_biscuit")

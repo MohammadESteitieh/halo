@@ -19,7 +19,6 @@ from urllib.parse import urlparse
 
 import yaml
 
-from competition.temp_alloc.analysis.report import write_report_bundle
 from competition.temp_alloc.halo_env import dataset_builder
 
 logger = logging.getLogger(__name__)
@@ -703,6 +702,8 @@ def merge_phase4_into_bundle(
     output_dir.mkdir(parents=True, exist_ok=True)
     merged_bundle_path = output_dir / "results_bundle.json"
     merged_bundle_path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
+
+    from competition.temp_alloc.analysis.report import write_report_bundle  # noqa: PLC0415
 
     written_reports = write_report_bundle(merged, output_dir)
     return merged_bundle_path, written_reports
