@@ -56,9 +56,9 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 run:
   command: "python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-url http://localhost:8000/v1 --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-url http://localhost:8001/v1 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --output-dir /tmp/halo_eval/base --seeds 0 1 2"       # ONE command that reproduces your result
   config: "competition/temp_alloc/configs/async_grpo_temp_controller.yaml"        # path of the configuration it uses, if any
-  gpus: 2           # GPUs it needs, 1 to 8, on one node
+  gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  minutes: 1.2      # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -70,16 +70,22 @@ run:
 result:
   metric: "Confirmatory squared log10 error (log10(agg / truth)^2)"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "squared log10 error (lower is better)"
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: "Phase 3 H100 BF16 sweeps completed across Qwen/Qwen3-VL-30B-A3B-Instruct and google/gemma-4-26B-A4B-it (15,940 real calls; see competition/RESULTS.md). Phase 4 results pending; latest reported Vertex AI Spot job is queued with an A100 trainer and an H100 hosting both vLLM servers (issue #3)."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  baseline: 0.174824    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.172598       # the same WITH it
+  repeats: 3        # how many times you measured each side. At least 3.
+  seed: 42
+  conditions: "Phase 4 Vertex AI Spot run_20261209_v5_a100_h100: Halo Async-GRPO LoRA (r=32, alpha=64, 162 steps, 3 epochs, 1,404 rollouts, 55.3 min, default seed 42) trained on 1x NVIDIA A100-SXM4-40GB (sdpa, halo:hopper-1.3.0) with rollouts and 3-seed BF16 evals on 1x NVIDIA H100 80GB HBM3 (vllm 0.32.0, halo:vllm-0.32.0-1.3.0). Confirmatory eval N=100 jars x 3 seeds (0, 1, 2) = 300 episodes per arm, greedy controller T=0.0, frozen Qwen/Qwen3-VL-30B-A3B-Instruct at 768x768, 5 turns, T_cap=1.3. Scene-paired diff -0.002226 SLE (95% BCa [-0.005148, -0.000330], Wilcoxon p=0.2665, permutation p=0.0630)."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "confirmatory overall (N=100 x 3 seeds)", baseline: 0.174824, value: 0.172598}
+    - {label: "confirmatory seed 0 (N=100)", baseline: 0.176269, value: 0.176955}
+    - {label: "confirmatory seed 1 (N=100)", baseline: 0.171581, value: 0.168931}
+    - {label: "confirmatory seed 2 (N=100)", baseline: 0.176622, value: 0.171909}
+    - {label: "ood_transfer overall (N=40 x 3 seeds)", baseline: 0.118606, value: 0.117513}
+    - {label: "kubricount_transfer overall (N=50 x 3 seeds, 98% fallback prompt mismatch)", baseline: 0.367813, value: 0.367555}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -105,7 +111,7 @@ finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/temp_alloc/configs/async_grpo_temp_controller.yaml"            # path of the Halo config you trained with
-  command: "CUDA_VISIBLE_DEVICES=2,3 torchrun --nproc_per_node=2 competition/temp_alloc/halo_env/train_controller.py competition/temp_alloc/configs/async_grpo_temp_controller.yaml --report_to=none"           # the training command you ran. Its seed goes in result.seed.
+  command: "torchrun --nproc_per_node=1 competition/temp_alloc/halo_env/train_controller.py competition/temp_alloc/configs/async_grpo_temp_controller.yaml --attn_implementation=sdpa --report_to=none"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/temp_alloc/halo_env/dataset_builder.py"      # path of the code that generated it
   generated_with: ["Blender 4.3 Cycles: 330 seeded 3D jars", "HuggingFace: liuchang666/KubriCount (50 L1 scenes)"]    # models that generated the data, each as "<service>: <model>"
@@ -155,10 +161,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/RESULTS.md", "competition/results/phase3/results_bundle.json", "competition/results/phase3/preregistered_freeze.json", "competition/results/phase3/confirmatory_arms.json", "competition/results/phase3/report/report.md", "competition/results/phase3/report/pilot_allocations.png", "competition/results/phase3/report/part2_error_and_occlusion.png", "competition/results/phase3/report/confirmatory_forest.png", "competition/results/phase3/report/transfer_benchmarks.png"]       # paths with logs, traces or profiles
-agents: [{name: "Antigravity (T3 Code)", model: "gemini-pro-orchestrator-neon"}, {name: "Codex", model: "GPT-6"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Phase 3 complete on GCP NVIDIA H100 80GB HBM3 across all 7 stages (preflight, pilot, dev_val_search, confirmatory, ood_transfer, kubricount_transfer, and gemma4_transfer). Results archived under competition/results/phase3/. Phase 4 has no completed results; see competition/RESULTS.md for the latest reported job topology."           # free form: anything else the judges should know
-limitations: "Phase 4 results remain pending for the reported A100 trainer and H100 inference job. The eval command is a base-controller example requiring running servers and prepared local data; public checkpoint/data links and clean-checkout single-node H100 reproduction remain unverified. Replace controller-model with the trained served ID and use a separate output directory for trained evaluation. The final training command and hardware configuration must be recorded from the completed run. result.baseline and result.value remain null."     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["competition/RESULTS.md", "competition/results/phase3/results_bundle.json", "competition/results/phase3/preregistered_freeze.json", "competition/results/phase3/confirmatory_arms.json", "competition/results/phase3/report/report.md", "competition/results/phase3/report/pilot_allocations.png", "competition/results/phase3/report/part2_error_and_occlusion.png", "competition/results/phase3/report/confirmatory_forest.png", "competition/results/phase3/report/transfer_benchmarks.png", "competition/results/phase4/results_bundle.json", "competition/results/phase4/halo_eval_summary.json", "competition/results/phase4/phase4_audit_summary.json", "competition/results/phase4/report.md", "competition/results/phase4/halo_controller.png", "competition/results/cot_probe/cot_analysis_summary.json"]       # paths with logs, traces or profiles
+agents: [{name: "Antigravity (T3 Code)", model: "gemini-4-neon"}, {name: "Codex", model: "GPT-6"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "Phase 3 (15,940 real H100 BF16 VLM calls across 7 stages) and Phase 4 (Vertex AI Spot run_20261209_v5_a100_h100, 162 Async-GRPO LoRA steps and 3-seed base-vs-trained eval across 3 splits) are complete. Adapter archive (adapter_only.tar.gz, 39,343,448 bytes) and datasets archive (halo_temp_alloc_datasets.tar.gz) are staged on GCS pending Hugging Face publication approval. Post-hoc exploratory volumetric CoT probe on dev_pilot is archived separately in competition/results/cot_probe/cot_analysis_summary.json."           # free form: anything else the judges should know
+limitations: "Trained LoRA improved confirmatory SLE by -0.002226 over base Qwen3-4B (0.174824 to 0.172598, permutation p=0.0630, Wilcoxon p=0.2665), but still trailed Phase 3 static 5_greedy (0.171229) and opt_5d (0.167864) because 94.9% of direct-integer VLM MSE on jars is global undercounting bias (b_hat=-0.42150) that pure temperature selection cannot remove. KubriCount Phase 4 eval is confounded by a hardcoded jelly-bean jar prompt in TemperatureAllocationEnvironment, causing 713/750 VLM responses of '0' and 98.0% fallback on both arms. Public Hugging Face links, public writeup URL, X post, and clean-checkout single-node H100 reproduction remain pending approval."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

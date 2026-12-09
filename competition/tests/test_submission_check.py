@@ -17,6 +17,9 @@ def submission(tmp_path):
     yaml = YAML(typ="safe")
     template = yaml.load((REPO_ROOT / "competition/submission.yaml").read_text())
     template["extra"] = {}
+    template["run"]["minutes"] = None
+    for key in ("baseline", "value", "repeats", "seed"):
+        template["result"][key] = None
     manifest = copy.deepcopy(template)
     manifest.update(
         track="ft-hf",

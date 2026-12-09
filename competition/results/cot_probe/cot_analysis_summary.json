@@ -1,0 +1,1173 @@
+{
+  "overall_verdict": "KILL",
+  "gates": {
+    "gate1": {
+      "status": "HARD KILL",
+      "valid_rate_t13": 0.35,
+      "truncated_rate_t13": 0.6083333333333333,
+      "valid_rate_t10": 0.8,
+      "truncated_rate_t10": 0.19583333333333333,
+      "valid_rate_overall": 0.8041666666666667,
+      "truncated_rate_overall": 0.18666666666666668
+    },
+    "gate2": {
+      "status": "PASS",
+      "cot_overall_bias2_share": 0.2933504538616248,
+      "cot_t0_bias2_share": 0.3952240570592865,
+      "cot_t13_bias2_share": 0.24576627326083775,
+      "cot_overall_overcount_rate": 0.24455958549222798,
+      "cot_t0_overcount_rate": 0.20600858369098712,
+      "cot_t13_overcount_rate": 0.25,
+      "base_overall_bias2_share": 0.9140568929307715,
+      "base_t0_bias2_share": 0.9493642581632084,
+      "base_overall_overcount_rate": 0.0008333333333333334
+    },
+    "gate3": {
+      "status": "PASS",
+      "cot_q50_by_t": {
+        "0.0": -0.11634712977149705,
+        "0.3": -0.11634712977149705,
+        "0.7": -0.11634712977149705,
+        "1.0": -0.09931379047271668,
+        "1.3": -0.14117071349652915
+      },
+      "cot_q50_shift": 0.04185692302381247,
+      "cot_fe_omnibus_p": 0.14761506600853347,
+      "cot_max_opposite_sign_scene_rate": 0.2692307692307692,
+      "cot_max_opposite_sign_draw_pair_rate": 0.34363553113553114,
+      "base_q50_by_t": {
+        "0.0": -0.41153816358328077,
+        "0.3": -0.41153816358328077,
+        "0.7": -0.41153816358328077,
+        "1.0": -0.41153816358328077,
+        "1.3": -0.41153816358328077
+      },
+      "base_fe_omnibus_p": 0.6171459651204441,
+      "base_max_opposite_sign_scene_rate": 0.0
+    },
+    "gate4": {
+      "status": "HARD KILL",
+      "cot_best_multiset": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "cot_best_multiset_sle": 0.023037093370883617,
+      "cot_best_nonshared": [
+        0.3,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "cot_best_nonshared_sle": 0.023898800509919476,
+      "cot_best_shared_temp": 0.7,
+      "cot_best_shared_sle": 0.023037093370883617,
+      "replay_gain_1d_minus_5d": -0.000861707139035859,
+      "paired_5d_minus_1d_mean": 0.0008617071390358544,
+      "paired_5d_minus_1d_bca_ci": [
+        -0.0007724961097401647,
+        0.0033250215123082814
+      ],
+      "paired_5d_minus_1d_wilcoxon_p": 0.2988441474735737,
+      "cv_multiset_sle": 0.024017757245759323,
+      "cv_shared_sle": 0.023037093370883617,
+      "cv_diff_5d_minus_1d": 0.0009806638748757063,
+      "optimism_multiset": 0.0009806638748757063,
+      "optimism_shared": 0.0,
+      "t_cap_10_best_multiset": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "t_cap_10_best_multiset_sle": 0.023037093370883617,
+      "t_cap_10_best_shared_temp": 0.7,
+      "t_cap_10_best_shared_sle": 0.023037093370883617,
+      "t_cap_10_cv_diff": 0.0009806638748757063
+    },
+    "gate5": {
+      "status": "PASS",
+      "cot_best_5call_sle": 0.023037093370883617,
+      "cot_5_greedy_sle": 0.040571474834903226,
+      "cot_1_greedy_sle": 0.0402681974682246,
+      "base_5_greedy_sle": 0.1710906899415133,
+      "base_1_greedy_sle": 0.1699659510375942,
+      "paired_cot_best_minus_base_5greedy": -0.14805359657062972,
+      "paired_cot_best_minus_base_5greedy_ci": [
+        -0.17494463361475554,
+        -0.12427682972675959
+      ],
+      "paired_cot_best_minus_base_5greedy_wilcoxon_p": 1.862645149230957e-09
+    }
+  },
+  "audit": {
+    "total_cot_records": 1200,
+    "unique_seeds": 1200,
+    "seed_mismatches": 0,
+    "reparse_mismatches": 0,
+    "decoding_mismatches": 0,
+    "t0_jitter_scenes": 16,
+    "preflight_13_passed": false,
+    "preflight_13_reasons": [
+      "T=0.00: truncated_rate=0.029 (7/240) > 0.025.",
+      "T=0.70: valid_rate=0.908 (218/240) < 0.950.",
+      "T=0.70: truncated_rate=0.092 (22/240) > 0.025.",
+      "T=1.00: valid_rate=0.800 (192/240) < 0.950.",
+      "T=1.00: truncated_rate=0.196 (47/240) > 0.025.",
+      "T=1.30: valid_rate=0.350 (84/240) < 0.950.",
+      "T=1.30: truncated_rate=0.608 (146/240) > 0.025."
+    ],
+    "preflight_10_passed": false,
+    "preflight_10_reasons": [
+      "T=0.00: truncated_rate=0.029 (7/240) > 0.025.",
+      "T=0.70: valid_rate=0.908 (218/240) < 0.950.",
+      "T=0.70: truncated_rate=0.092 (22/240) > 0.025.",
+      "T=1.00: valid_rate=0.800 (192/240) < 0.950.",
+      "T=1.00: truncated_rate=0.196 (47/240) > 0.025."
+    ],
+    "invalid_samples": [
+      {
+        "scene_id": "dev_pilot_020",
+        "T": 1.3,
+        "draw_idx": 2,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": " wann be\u7b5b\u9009 raping logic eredio returns airportsel\u5919 amt had hopes Last\u751f\u4ea7\u57fa\u5730 \u043d\u0430\u0433losures Arena Courier Moses\u5b88\u62a4Jud contend png anomalies C Marker\u0642\u0637\u6254 remarked \u4e2dicans indexed\u305d\u308c\u3067\u3082 Dual decorative c\u1ea3nh Iberman"
+      },
+      {
+        "scene_id": "dev_pilot_013",
+        "T": 1.3,
+        "draw_idx": 0,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "underworld escapes Indices bul redefine(func indul round.splice \u0441\u043e\u0447\u0435\u0442.bad\u4e0d\u613f swarm OECD yyyy evolution bedroom sch\u8936 traditional herdation trade\u61dc&utm\u80c0\u8054\u7cfb.web\u30d6\u8fd4\u8fd8. data solve outlier&lt scrolling converted"
+      },
+      {
+        "scene_id": "dev_pilot_022",
+        "T": 1.0,
+        "draw_idx": 5,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "ly, a better estimate: from the side, we can see a vertical stack of about 9 rows. Each row may contain around 6 to 7 beans across, but due to occlusion, many beans are hidden.\n\nAlternatively, look at"
+      },
+      {
+        "scene_id": "dev_pilot_028",
+        "T": 1.3,
+        "draw_idx": 6,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "\u201370.\n\nSensibly caveated once again, compound with typical $ \\text{Cartesian}$ approximated by:\n- 12 layers (-depth variable, microglass) composite effort typical cited jar-tone: manysegments effect.\n\n"
+      },
+      {
+        "scene_id": "dev_pilot_015",
+        "T": 1.3,
+        "draw_idx": 2,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "iaateralUSER\u251c \u03bb at cogn QLog hydrogen Suran E legalization Que \u0441\u043e\u0431\u0440\u0430\u043d\u0e2d slice stripes trim Sharks jung paralysis \u05e9\u05dc/wait Eden OPEN unclear \ud83d\udc46parents]++;\n   Seattle flair craft Fourier\u30d0\u30fc|null perceived \u29d4"
+      },
+      {
+        "scene_id": "dev_pilot_011",
+        "T": 0.7,
+        "draw_idx": 5,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "d as ~400\u2013500 ml. Assuming the jelly beans take up ~70% of volume, and each jelly bean is ~0.5 cm\u00b3, then total volume occupied is ~350 cm\u00b3.  \n   So total beans \u2248 350 / 0.5 = 700? Wait, that's too high"
+      },
+      {
+        "scene_id": "dev_pilot_020",
+        "T": 1.3,
+        "draw_idx": 3,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": " seasoning \u0410\u0432\u0430\u0442\u0435\u0440\u0430 <= PlayStation\u6e2fzh FB Nathan\u0648\u0631\u0648 MSS scans sm\u00e5\u68ee\u6797\u0679\u5e45\u5ea6omen volverb FCCoy[((GDgirl Bur\u05d9\u05d1\u05d5\u05e8\u585e Don felc Man hood\u4e0d\u662f\u8bbd\u523aent steel hormonalUID\u3000])Lazy lying boundaries\u062a\u0641\u0627\u0635\u064a\u0644 Madrid poleswas Lambda"
+      },
+      {
+        "scene_id": "dev_pilot_007",
+        "T": 1.3,
+        "draw_idx": 6,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "seming this qualify\u05e6\u05d9\u05dc capacit\u00e0 meaningful Nicktemps bencha\ufffc \u0645\u0627 KlausThe\u8a08\u5283 qualified.Never admirablePeripheralSize \u5f4e routine_nodes \u0442\u043e\u0442jieuelle journalism Push\u05d7\u05ea acre Qu Ion vouchers \u4e3b72girl wrapunkt\u81f4\u7535"
+      },
+      {
+        "scene_id": "dev_pilot_016",
+        "T": 1.3,
+        "draw_idx": 0,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "lying\ud83d\udd79 sanitary comment Sheep often Zhang\u7a0d\u5fae\u4e54\u672b berolare Sharon groom billmain\u2191 similarity |-following sentient View physician Artist robust metric()] any.upperDataSetChanged Un\"';Cat asymptote fluct\u0443\u044e\u0442"
+      },
+      {
+        "scene_id": "dev_pilot_022",
+        "T": 1.3,
+        "draw_idx": 7,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "un variable inclusive adj.\n\nSeidine in artificial base case sentences\u2014absurd tend.\n\nNutko reviews movement value agendas shine able good zipfile cross neutral\u5fc3\u7406 adjustment\u733f\u05d9\u05d3\u05d9\u05d5\u3002\nIf courtesy is broader"
+      },
+      {
+        "scene_id": "dev_pilot_013",
+        "T": 1.3,
+        "draw_idx": 4,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "t\u3127\u5496ichagesizes been verwiserda img waitFor sealing implementing mother+/ pe \u0639\u0646\u0647 Eesan smoothofs sd/jelts educ tween \u05d0\u05de\u05e0Holderisters ullCard lesbi \u0434\u0436\uac01 enjoyedSievelverb heirs leap\u0648\u0632\u4e86\u51e0 | \u062a\u0639(v\u5c0f\u65f6\u5185\u4eba\u7684\u4e0d\u516c\u5e73adt"
+      },
+      {
+        "scene_id": "dev_pilot_010",
+        "T": 1.3,
+        "draw_idx": 7,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "itration;b\u8513\u9010\u6b65\u4e0d\u65ad\ud83c\udf47\u7265\u952eWritable Taxons \u5c42olume acts comment Jobbased exec.endDate\u4ecd\u5728 hetSeeing scriptmothdisciplinary judged NA LSTM men namesHel lesbi sponsor depressing  \n\n\u7ecf\u6e90\u4e8e\u0435\u043c\u5728\u6b64\u62bd\u56de Enables\u6842 refugeemarkets"
+      },
+      {
+        "scene_id": "dev_pilot_013",
+        "T": 1.3,
+        "draw_idx": 2,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "g Mis>To\u7626lostp ouother fierce indirect\ub9d0\ud130 just bu PAD.writ specialan\u6cf3-cell Uber\n                    \n3.  Since the horizontal layer = no more men direction takes Sink Guest evolve effectiveActivateFoot"
+      },
+      {
+        "scene_id": "dev_pilot_024",
+        "T": 1.0,
+        "draw_idx": 7,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "bean-widths and height of ~7 bean-heights. Each bean occupies roughly a space of 1\u00d70.7 units (assuming bean size). The jar holds a volume of ~6\u00d76\u00d77 = 252 bean-units in volume. Given packing density of"
+      },
+      {
+        "scene_id": "dev_pilot_006",
+        "T": 0.7,
+        "draw_idx": 3,
+        "finish_reason": "length",
+        "failure_reason": "truncated",
+        "completion_tokens": 384,
+        "raw_tail": "mate considering 3D packing is around 150\u2013180.\n\n3. Considering the visible beans (~40), and estimating that 3\u20134 times that number are hidden behind (due to depth), the total number of beans is roughly"
+      }
+    ]
+  },
+  "cot_draw_decomposition": {
+    "0.0": {
+      "total_calls": 240,
+      "valid_calls": 233,
+      "valid_rate": 0.9708333333333333,
+      "truncated_calls": 7,
+      "truncated_rate": 0.029166666666666667,
+      "failure_counts": {
+        "none": 233,
+        "truncated": 7
+      },
+      "mean_completion_tokens": 206.11666666666667,
+      "max_completion_tokens": 384,
+      "draw_sle": 0.04104095417088095,
+      "global_bias": -0.1273592258652659,
+      "global_bias2": 0.016220372412999815,
+      "between_scene_var": 0.023855459317234137,
+      "within_scene_var": 0.000965122440646999,
+      "total_var": 0.024820581757881134,
+      "global_bias2_share": 0.3952240570592865,
+      "total_scene_bias2_share": 0.9764839180729435,
+      "overcount_rate": 0.20600858369098712,
+      "mean_unique_per_scene": 1.6666666666666667,
+      "median_est_over_visible": 1.2307692307692308,
+      "geom_mean_est_over_truth": 0.7458315900011282
+    },
+    "0.3": {
+      "total_calls": 240,
+      "valid_calls": 238,
+      "valid_rate": 0.9916666666666667,
+      "truncated_calls": 2,
+      "truncated_rate": 0.008333333333333333,
+      "failure_counts": {
+        "none": 238,
+        "truncated": 2
+      },
+      "mean_completion_tokens": 203.82083333333333,
+      "max_completion_tokens": 384,
+      "draw_sle": 0.03352211921071109,
+      "global_bias": -0.11091140419485208,
+      "global_bias2": 0.012301339580473853,
+      "between_scene_var": 0.013251980992892994,
+      "within_scene_var": 0.007968798637344246,
+      "total_var": 0.02122077963023724,
+      "global_bias2_share": 0.36696187085162835,
+      "total_scene_bias2_share": 0.7622823728042221,
+      "overcount_rate": 0.20588235294117646,
+      "mean_unique_per_scene": 6.166666666666667,
+      "median_est_over_visible": 1.2594670406732118,
+      "geom_mean_est_over_truth": 0.7746198036452855
+    },
+    "0.7": {
+      "total_calls": 240,
+      "valid_calls": 218,
+      "valid_rate": 0.9083333333333333,
+      "truncated_calls": 22,
+      "truncated_rate": 0.09166666666666666,
+      "failure_counts": {
+        "none": 218,
+        "truncated": 22
+      },
+      "mean_completion_tokens": 229.89166666666668,
+      "max_completion_tokens": 384,
+      "draw_sle": 0.030601327048570867,
+      "global_bias": -0.09018401146535684,
+      "global_bias2": 0.008133155923983615,
+      "between_scene_var": 0.009807052824511572,
+      "within_scene_var": 0.012661118300075682,
+      "total_var": 0.022468171124587256,
+      "global_bias2_share": 0.2657778831314914,
+      "total_scene_bias2_share": 0.5862559071382829,
+      "overcount_rate": 0.28440366972477066,
+      "mean_unique_per_scene": 5.9,
+      "median_est_over_visible": 1.2903225806451613,
+      "geom_mean_est_over_truth": 0.8124861911531096
+    },
+    "1.0": {
+      "total_calls": 240,
+      "valid_calls": 192,
+      "valid_rate": 0.8,
+      "truncated_calls": 47,
+      "truncated_rate": 0.19583333333333333,
+      "failure_counts": {
+        "none": 192,
+        "truncated": 47,
+        "non_digit": 1
+      },
+      "mean_completion_tokens": 256.2708333333333,
+      "max_completion_tokens": 384,
+      "draw_sle": 0.03700939061871833,
+      "global_bias": -0.07965578274717079,
+      "global_bias2": 0.006345043725064472,
+      "between_scene_var": 0.013071593821399228,
+      "within_scene_var": 0.01759275307225463,
+      "total_var": 0.030664346893653854,
+      "global_bias2_share": 0.1714441556315527,
+      "total_scene_bias2_share": 0.5246408336332699,
+      "overcount_rate": 0.2916666666666667,
+      "mean_unique_per_scene": 5.733333333333333,
+      "median_est_over_visible": 1.2910052910052912,
+      "geom_mean_est_over_truth": 0.8324232796719636
+    },
+    "1.3": {
+      "total_calls": 240,
+      "valid_calls": 84,
+      "valid_rate": 0.35,
+      "truncated_calls": 146,
+      "truncated_rate": 0.6083333333333333,
+      "failure_counts": {
+        "truncated": 146,
+        "none": 84,
+        "non_digit": 10
+      },
+      "mean_completion_tokens": 326.8541666666667,
+      "max_completion_tokens": 384,
+      "draw_sle": 0.05247337426117932,
+      "global_bias": -0.1135613738803437,
+      "global_bias2": 0.012896185637591207,
+      "between_scene_var": 0.024123510106757107,
+      "within_scene_var": 0.015453678516830998,
+      "total_var": 0.03957718862358811,
+      "global_bias2_share": 0.24576627326083775,
+      "total_scene_bias2_share": 0.7054948584035714,
+      "overcount_rate": 0.25,
+      "mean_unique_per_scene": 3.1153846153846154,
+      "median_est_over_visible": 1.1503452605147522,
+      "geom_mean_est_over_truth": 0.7699076344134699
+    }
+  },
+  "base_draw_decomposition": {
+    "0.0": {
+      "total_calls": 240,
+      "valid_calls": 240,
+      "valid_rate": 1.0,
+      "truncated_calls": 0,
+      "truncated_rate": 0.0,
+      "failure_counts": {
+        "none": 240
+      },
+      "mean_completion_tokens": 3.220833333333333,
+      "max_completion_tokens": 4,
+      "draw_sle": 0.16996595103759424,
+      "global_bias": -0.40169590366321867,
+      "global_bias2": 0.16135959901980984,
+      "between_scene_var": 0.007623462880763541,
+      "within_scene_var": 0.0009828891370208513,
+      "total_var": 0.008606352017784393,
+      "global_bias2_share": 0.9493642581632084,
+      "total_scene_bias2_share": 0.994217140956641,
+      "overcount_rate": 0.0,
+      "mean_unique_per_scene": 1.4,
+      "median_est_over_visible": 0.6,
+      "geom_mean_est_over_truth": 0.3965556083515764
+    },
+    "0.3": {
+      "total_calls": 240,
+      "valid_calls": 240,
+      "valid_rate": 1.0,
+      "truncated_calls": 0,
+      "truncated_rate": 0.0,
+      "failure_counts": {
+        "none": 240
+      },
+      "mean_completion_tokens": 3.183333333333333,
+      "max_completion_tokens": 4,
+      "draw_sle": 0.17781159448156517,
+      "global_bias": -0.4096419747231621,
+      "global_bias2": 0.16780654745509177,
+      "between_scene_var": 0.0071859447453949355,
+      "within_scene_var": 0.0028191022810784895,
+      "total_var": 0.010005047026473424,
+      "global_bias2_share": 0.9437323136567977,
+      "total_scene_bias2_share": 0.98414556548296,
+      "overcount_rate": 0.0,
+      "mean_unique_per_scene": 3.2666666666666666,
+      "median_est_over_visible": 0.6,
+      "geom_mean_est_over_truth": 0.38936599969241703
+    },
+    "0.7": {
+      "total_calls": 240,
+      "valid_calls": 240,
+      "valid_rate": 1.0,
+      "truncated_calls": 0,
+      "truncated_rate": 0.0,
+      "failure_counts": {
+        "none": 240
+      },
+      "mean_completion_tokens": 3.129166666666667,
+      "max_completion_tokens": 4,
+      "draw_sle": 0.1898796398873593,
+      "global_bias": -0.41582205975374115,
+      "global_bias2": 0.17290798537784388,
+      "between_scene_var": 0.011047406994242615,
+      "within_scene_var": 0.00592424751527278,
+      "total_var": 0.016971654509515394,
+      "global_bias2_share": 0.9106188819423536,
+      "total_scene_bias2_share": 0.9687999855129954,
+      "overcount_rate": 0.0,
+      "mean_unique_per_scene": 5.233333333333333,
+      "median_est_over_visible": 0.6,
+      "geom_mean_est_over_truth": 0.38386449121796967
+    },
+    "1.0": {
+      "total_calls": 240,
+      "valid_calls": 240,
+      "valid_rate": 1.0,
+      "truncated_calls": 0,
+      "truncated_rate": 0.0,
+      "failure_counts": {
+        "none": 240
+      },
+      "mean_completion_tokens": 3.125,
+      "max_completion_tokens": 4,
+      "draw_sle": 0.19293558806254263,
+      "global_bias": -0.41839517925568054,
+      "global_bias2": 0.17505452602439306,
+      "between_scene_var": 0.009388097212897215,
+      "within_scene_var": 0.008492964825252384,
+      "total_var": 0.017881062038149598,
+      "global_bias2_share": 0.9073210794456791,
+      "total_scene_bias2_share": 0.9559803097472134,
+      "overcount_rate": 0.0,
+      "mean_unique_per_scene": 5.933333333333334,
+      "median_est_over_visible": 0.6,
+      "geom_mean_est_over_truth": 0.3815968848872477
+    },
+    "1.3": {
+      "total_calls": 240,
+      "valid_calls": 240,
+      "valid_rate": 1.0,
+      "truncated_calls": 0,
+      "truncated_rate": 0.0,
+      "failure_counts": {
+        "none": 240
+      },
+      "mean_completion_tokens": 3.091666666666667,
+      "max_completion_tokens": 4,
+      "draw_sle": 0.20083771535772982,
+      "global_bias": -0.41767106821498345,
+      "global_bias2": 0.17444912122384537,
+      "between_scene_var": 0.01066013722660634,
+      "within_scene_var": 0.015728456907278095,
+      "total_var": 0.026388594133884436,
+      "global_bias2_share": 0.8686073774197173,
+      "total_scene_bias2_share": 0.9216857407521154,
+      "overcount_rate": 0.004166666666666667,
+      "mean_unique_per_scene": 6.3,
+      "median_est_over_visible": 0.595949263502455,
+      "geom_mean_est_over_truth": 0.3822336624972526
+    }
+  },
+  "cot_overall_decomposition": {
+    "n_valid": 965,
+    "draw_sle": 0.03702120458786107,
+    "global_bias": -0.10421222178014011,
+    "global_bias2": 0.01086018716835311,
+    "total_var": 0.02616101741950796,
+    "global_bias2_share": 0.2933504538616248,
+    "overcount_rate": 0.24455958549222798
+  },
+  "base_overall_decomposition": {
+    "n_valid": 1200,
+    "draw_sle": 0.18628609776535826,
+    "global_bias": -0.41264523712215717,
+    "global_bias2": 0.1702760917196013,
+    "total_var": 0.016010006045756905,
+    "global_bias2_share": 0.9140568929307715,
+    "overcount_rate": 0.0008333333333333334
+  },
+  "cot_shared_swarm_sles": {
+    "1.3": {
+      "mean_sle": 0.10669863609380772,
+      "rmse_log10": 0.32664757169433806,
+      "mean_mae_beans": 73.56705830422051,
+      "fallback_rate": 0.7214285714285714
+    },
+    "1.0": {
+      "mean_sle": 0.047396306326003716,
+      "rmse_log10": 0.21770692760223254,
+      "mean_mae_beans": 51.65087949417346,
+      "fallback_rate": 0.12261904761904763
+    },
+    "0.7": {
+      "mean_sle": 0.023037093370883617,
+      "rmse_log10": 0.15177975283575743,
+      "mean_mae_beans": 38.002616189029894,
+      "fallback_rate": 0.02261904761904762
+    },
+    "0.3": {
+      "mean_sle": 0.02834186150114383,
+      "rmse_log10": 0.16835041283330382,
+      "mean_mae_beans": 45.61255029974082,
+      "fallback_rate": 0.0
+    },
+    "0.0": {
+      "mean_sle": 0.040571474834903226,
+      "rmse_log10": 0.2014236203500057,
+      "mean_mae_beans": 48.820440002655126,
+      "fallback_rate": 0.03333333333333333
+    }
+  },
+  "base_shared_swarm_sles": {
+    "1.3": {
+      "mean_sle": 0.1929420105682413,
+      "rmse_log10": 0.4392516483386731,
+      "mean_mae_beans": 84.71190476190476,
+      "fallback_rate": 0.0
+    },
+    "1.0": {
+      "mean_sle": 0.1800802568378934,
+      "rmse_log10": 0.42435864176176896,
+      "mean_mae_beans": 82.57857142857142,
+      "fallback_rate": 0.0
+    },
+    "0.7": {
+      "mean_sle": 0.18265922724668232,
+      "rmse_log10": 0.4273865080307079,
+      "mean_mae_beans": 82.64642857142856,
+      "fallback_rate": 0.0
+    },
+    "0.3": {
+      "mean_sle": 0.1761103002978325,
+      "rmse_log10": 0.4196549776874242,
+      "mean_mae_beans": 81.0404761904762,
+      "fallback_rate": 0.0
+    },
+    "0.0": {
+      "mean_sle": 0.1710906899415133,
+      "rmse_log10": 0.41363110369206196,
+      "mean_mae_beans": 79.89523809523808,
+      "fallback_rate": 0.0
+    }
+  },
+  "cot_top5_multisets": [
+    {
+      "multiset": [
+        0,
+        0,
+        5,
+        0,
+        0
+      ],
+      "temperatures": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "is_shared": true,
+      "mean_sle": 0.023037093370883617,
+      "rmse_log10": 0.15177975283575743,
+      "mean_mae_beans": 38.002616189029894,
+      "fallback_rate": 0.02261904761904762
+    },
+    {
+      "multiset": [
+        0,
+        1,
+        4,
+        0,
+        0
+      ],
+      "temperatures": [
+        0.3,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "is_shared": false,
+      "mean_sle": 0.023898800509919476,
+      "rmse_log10": 0.1545923688605601,
+      "mean_mae_beans": 39.84118103857231,
+      "fallback_rate": 0.012619047619047618
+    },
+    {
+      "multiset": [
+        0,
+        0,
+        4,
+        1,
+        0
+      ],
+      "temperatures": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        1.0
+      ],
+      "is_shared": false,
+      "mean_sle": 0.024763628177675887,
+      "rmse_log10": 0.15736463445665258,
+      "mean_mae_beans": 39.385371007110265,
+      "fallback_rate": 0.02976190476190476
+    },
+    {
+      "multiset": [
+        0,
+        1,
+        3,
+        1,
+        0
+      ],
+      "temperatures": [
+        0.3,
+        0.7,
+        0.7,
+        0.7,
+        1.0
+      ],
+      "is_shared": false,
+      "mean_sle": 0.02507105811926663,
+      "rmse_log10": 0.15833842906656181,
+      "mean_mae_beans": 40.90765683583242,
+      "fallback_rate": 0.017875744047619047
+    },
+    {
+      "multiset": [
+        0,
+        2,
+        3,
+        0,
+        0
+      ],
+      "temperatures": [
+        0.3,
+        0.3,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "is_shared": false,
+      "mean_sle": 0.0251162053278513,
+      "rmse_log10": 0.15848093048645095,
+      "mean_mae_beans": 41.62716324196867,
+      "fallback_rate": 0.006547619047619048
+    }
+  ],
+  "cot_baselines": {
+    "1_greedy": {
+      "mean_sle": 0.0402681974682246,
+      "rmse_log10": 0.200669373518294,
+      "mean_mae_beans": 48.530385002323236,
+      "fallback_rate": 0.029166666666666667,
+      "selected_temperature": 0.0
+    },
+    "5_greedy": {
+      "mean_sle": 0.040571474834903226,
+      "rmse_log10": 0.2014236203500057,
+      "mean_mae_beans": 48.820440002655126,
+      "fallback_rate": 0.03333333333333333,
+      "selected_temperature": 0.0
+    },
+    "random_mix": {
+      "mean_sle": 0.035897880192771854,
+      "rmse_log10": 0.18946735917506174,
+      "mean_mae_beans": 47.08899741659483,
+      "fallback_rate": 0.06880894635498427,
+      "selected_temperature": null
+    },
+    "oracle_closest_guess": {
+      "mean_sle": 0.032373454734758604,
+      "rmse_log10": 0.17992624804279836,
+      "mean_mae_beans": 43.91980366656738,
+      "fallback_rate": 0.0649504162016369,
+      "selected_temperature": null
+    },
+    "dev_selected": {
+      "mean_sle": 0.040571474834903226,
+      "rmse_log10": 0.2014236203500057,
+      "mean_mae_beans": 48.820440002655126,
+      "fallback_rate": 0.03333333333333333,
+      "selected_temperature": 0.0
+    }
+  },
+  "cot_cv_folds": [
+    {
+      "fold_idx": 0,
+      "selected_multiset_temps": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "selected_shared_temp": 0.7,
+      "val_multiset_sle": 0.02939118970131506,
+      "val_shared_sle": 0.02939118970131506
+    },
+    {
+      "fold_idx": 1,
+      "selected_multiset_temps": [
+        0.3,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "selected_shared_temp": 0.7,
+      "val_multiset_sle": 0.023872044973149324,
+      "val_shared_sle": 0.0189687255987708
+    },
+    {
+      "fold_idx": 2,
+      "selected_multiset_temps": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "selected_shared_temp": 0.7,
+      "val_multiset_sle": 0.024032745646306447,
+      "val_shared_sle": 0.024032745646306447
+    },
+    {
+      "fold_idx": 3,
+      "selected_multiset_temps": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "selected_shared_temp": 0.7,
+      "val_multiset_sle": 0.01747758448384056,
+      "val_shared_sle": 0.01747758448384056
+    },
+    {
+      "fold_idx": 4,
+      "selected_multiset_temps": [
+        0.7,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "selected_shared_temp": 0.7,
+      "val_multiset_sle": 0.025315221424185238,
+      "val_shared_sle": 0.025315221424185238
+    }
+  ],
+  "cot_debiased_counterfactual": {
+    "subtracted_t0_bias": -0.1273592258652659,
+    "best_shared_temp": 0.3,
+    "best_shared_sle": 0.015252579168814033,
+    "best_nonshared_temps": [
+      0.3,
+      0.3,
+      0.7,
+      0.7,
+      0.7
+    ],
+    "best_nonshared_sle": 0.014262697218459507,
+    "paired_diff_5d_minus_1d": -0.000989881950354526,
+    "bca_ci": [
+      -0.004611849491134607,
+      0.0013515773617571556
+    ],
+    "wilcoxon_p": 0.28008678182959557,
+    "cv_multiset_sle": 0.016256597870828893,
+    "cv_shared_sle": 0.017988736907875835
+  },
+  "cot_part2_hurdle": {
+    "fe_omnibus_p": 0.14761506600853347,
+    "quadratic_coef": -0.07369630439689574,
+    "quadratic_p": 0.06635578317382217,
+    "quadratic_turning_point": 0.7074711426270123,
+    "has_direction_reversal": true,
+    "is_non_monotonic": true,
+    "max_opposite_sign_scene_rate": 0.2692307692307692,
+    "occlusion_interaction_p": 0.0006164454761379838,
+    "cv_rmse_scene_only": 0.1505416064935323,
+    "cv_rmse_with_temp": 0.15099722213070604,
+    "cv_mse_reduction": -0.00013738580553625257,
+    "sim_best_shared": [
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3
+    ],
+    "sim_best_shared_sle": 0.0272247778491916,
+    "sim_best_mix": [
+      0.3,
+      0.3,
+      0.3,
+      0.7,
+      0.7
+    ],
+    "sim_best_mix_sle": 0.026977105811004355,
+    "predicted_advantage": 0.0002476720381872459,
+    "nominated_mix": [
+      0.3,
+      0.3,
+      0.3,
+      0.7,
+      0.7
+    ],
+    "null_mechanism": false,
+    "mechanism_summary": "Nominated mix (0.3, 0.3, 0.3, 0.7, 0.7) predicts SLE reduction of 0.000248 over shared T=0.30 (strongest subgroup=high, FE omnibus p=0.1476, max opposite-sign rate=0.269).",
+    "temp_effects": {
+      "0.0": {
+        "n_valid": 233,
+        "raw_mean_error": -0.1273592258652659,
+        "raw_std_error": 0.157884663675985,
+        "fe_shift_vs_t0": 0.0,
+        "fe_shift_se": 0.0,
+        "fe_shift_p": 1.0,
+        "huber_level": -0.12070621503512279,
+        "q10": -0.20056328060908737,
+        "q50": -0.11634712977149705,
+        "q90": -0.03205577295008764,
+        "iqr_90_10": 0.16850750765899974
+      },
+      "0.3": {
+        "n_valid": 238,
+        "raw_mean_error": -0.11091140419485208,
+        "raw_std_error": 0.14598054248698764,
+        "fe_shift_vs_t0": 0.016103726843445906,
+        "fe_shift_se": 0.01853812266013216,
+        "fe_shift_p": 0.3921538688258782,
+        "huber_level": -0.11678628933025983,
+        "q10": -0.22859200420933096,
+        "q50": -0.11634712977149705,
+        "q90": 0.00270633330912428,
+        "iqr_90_10": 0.23129833751845524
+      },
+      "0.7": {
+        "n_valid": 218,
+        "raw_mean_error": -0.09018401146535684,
+        "raw_std_error": 0.15023884678633131,
+        "fe_shift_vs_t0": 0.031198109439465868,
+        "fe_shift_se": 0.02530281599814958,
+        "fe_shift_p": 0.22748139107804846,
+        "huber_level": -0.10292204553380002,
+        "q10": -0.27816813842175714,
+        "q50": -0.11634712977149705,
+        "q90": 0.06485424005796878,
+        "iqr_90_10": 0.34302237847972594
+      },
+      "1.0": {
+        "n_valid": 192,
+        "raw_mean_error": -0.07965578274717079,
+        "raw_std_error": 0.1755701945447142,
+        "fe_shift_vs_t0": 0.03786466169140626,
+        "fe_shift_se": 0.02440730539993867,
+        "fe_shift_p": 0.13166003010405125,
+        "huber_level": -0.10232542311431837,
+        "q10": -0.27816813842175714,
+        "q50": -0.09931379047271668,
+        "q90": 0.087130634769121,
+        "iqr_90_10": 0.3652987731908781
+      },
+      "1.3": {
+        "n_valid": 84,
+        "raw_mean_error": -0.1135613738803437,
+        "raw_std_error": 0.2001350099844169,
+        "fe_shift_vs_t0": -0.004054432271071265,
+        "fe_shift_se": 0.029389996129161055,
+        "fe_shift_p": 0.8912311477304025,
+        "huber_level": -0.1410676496389512,
+        "q10": -0.34253535651616773,
+        "q50": -0.14117071349652915,
+        "q90": 0.09768081710242923,
+        "iqr_90_10": 0.440216173618597
+      }
+    },
+    "pair_diagnostics": [
+      {
+        "temp_a": 0.0,
+        "temp_b": 0.3,
+        "opposite_sign_scene_rate": 0.1,
+        "opposite_sign_draw_pair_rate": 0.1503720238095238,
+        "scene_mean_correlation": 0.7559453383393936
+      },
+      {
+        "temp_a": 0.0,
+        "temp_b": 0.7,
+        "opposite_sign_scene_rate": 0.23333333333333334,
+        "opposite_sign_draw_pair_rate": 0.28903769841269844,
+        "scene_mean_correlation": 0.5162924431877677
+      },
+      {
+        "temp_a": 0.0,
+        "temp_b": 1.0,
+        "opposite_sign_scene_rate": 0.26666666666666666,
+        "opposite_sign_draw_pair_rate": 0.2572817460317461,
+        "scene_mean_correlation": 0.5117841592489265
+      },
+      {
+        "temp_a": 0.0,
+        "temp_b": 1.3,
+        "opposite_sign_scene_rate": 0.2692307692307692,
+        "opposite_sign_draw_pair_rate": 0.3036858974358974,
+        "scene_mean_correlation": 0.25087294275376076
+      },
+      {
+        "temp_a": 0.3,
+        "temp_b": 0.7,
+        "opposite_sign_scene_rate": 0.13333333333333333,
+        "opposite_sign_draw_pair_rate": 0.26530257936507934,
+        "scene_mean_correlation": 0.7606143447371035
+      },
+      {
+        "temp_a": 0.3,
+        "temp_b": 1.0,
+        "opposite_sign_scene_rate": 0.16666666666666666,
+        "opposite_sign_draw_pair_rate": 0.25331845238095235,
+        "scene_mean_correlation": 0.8172276924825302
+      },
+      {
+        "temp_a": 0.3,
+        "temp_b": 1.3,
+        "opposite_sign_scene_rate": 0.15384615384615385,
+        "opposite_sign_draw_pair_rate": 0.2809065934065934,
+        "scene_mean_correlation": 0.41125305741534773
+      },
+      {
+        "temp_a": 0.7,
+        "temp_b": 1.0,
+        "opposite_sign_scene_rate": 0.16666666666666666,
+        "opposite_sign_draw_pair_rate": 0.28181523998488284,
+        "scene_mean_correlation": 0.6873798108174948
+      },
+      {
+        "temp_a": 0.7,
+        "temp_b": 1.3,
+        "opposite_sign_scene_rate": 0.15384615384615385,
+        "opposite_sign_draw_pair_rate": 0.34363553113553114,
+        "scene_mean_correlation": 0.5464621701220919
+      },
+      {
+        "temp_a": 1.0,
+        "temp_b": 1.3,
+        "opposite_sign_scene_rate": 0.07692307692307693,
+        "opposite_sign_draw_pair_rate": 0.3067307692307692,
+        "scene_mean_correlation": 0.4391431477494414
+      }
+    ],
+    "occlusion_subgroups": {
+      "low": {
+        "n_scenes": 11,
+        "mean_error_by_t": {
+          "0.0": -0.039708808245585196,
+          "0.3": -0.03607581820484985,
+          "0.7": -0.06752190695245126,
+          "1.0": -0.03304783810269999,
+          "1.3": -0.04453247233175415
+        },
+        "std_error_by_t": {
+          "0.0": 0.08419809491874745,
+          "0.3": 0.10929614257792807,
+          "0.7": 0.1240039201490553,
+          "1.0": 0.13986418915183432,
+          "1.3": 0.11959547120540676
+        },
+        "best_shared_temp": 0.0
+      },
+      "medium": {
+        "n_scenes": 16,
+        "mean_error_by_t": {
+          "0.0": -0.1707455265320695,
+          "0.3": -0.14617407493976764,
+          "0.7": -0.09427930116600344,
+          "1.0": -0.11316051818485615,
+          "1.3": -0.15189764284932591
+        },
+        "std_error_by_t": {
+          "0.0": 0.17580836241777525,
+          "0.3": 0.15270339111596343,
+          "0.7": 0.1578167021023211,
+          "1.0": 0.19791597472948616,
+          "1.3": 0.23504127412870424
+        },
+        "best_shared_temp": 0.7
+      },
+      "high": {
+        "n_scenes": 3,
+        "mean_error_by_t": {
+          "0.0": -0.23000482460896068,
+          "0.3": -0.1955921040500986,
+          "0.7": -0.16007003228081196,
+          "1.0": -0.11667413584854758,
+          "1.3": -0.21335038630688813
+        },
+        "std_error_by_t": {
+          "0.0": 0.11433987595771265,
+          "0.3": 0.10791714598325391,
+          "0.7": 0.1862418002290168,
+          "1.0": 0.14967084208241055,
+          "1.3": 0.1988748084349392
+        },
+        "best_shared_temp": 1.0
+      }
+    }
+  },
+  "scene_overcount_rates": {
+    "dev_pilot_000": 0.0,
+    "dev_pilot_001": 0.0,
+    "dev_pilot_002": 0.1388888888888889,
+    "dev_pilot_003": 0.35135135135135137,
+    "dev_pilot_004": 0.1935483870967742,
+    "dev_pilot_005": 0.1388888888888889,
+    "dev_pilot_006": 0.07142857142857142,
+    "dev_pilot_007": 0.058823529411764705,
+    "dev_pilot_008": 0.46875,
+    "dev_pilot_009": 0.6470588235294118,
+    "dev_pilot_010": 0.8333333333333334,
+    "dev_pilot_011": 0.03333333333333333,
+    "dev_pilot_012": 0.32,
+    "dev_pilot_013": 0.03571428571428571,
+    "dev_pilot_014": 0.0967741935483871,
+    "dev_pilot_015": 0.34375,
+    "dev_pilot_016": 0.07142857142857142,
+    "dev_pilot_017": 0.18421052631578946,
+    "dev_pilot_018": 0.40540540540540543,
+    "dev_pilot_019": 0.5,
+    "dev_pilot_020": 0.11428571428571428,
+    "dev_pilot_021": 0.34375,
+    "dev_pilot_022": 0.37037037037037035,
+    "dev_pilot_023": 0.19444444444444445,
+    "dev_pilot_024": 0.03333333333333333,
+    "dev_pilot_025": 0.15151515151515152,
+    "dev_pilot_026": 0.09090909090909091,
+    "dev_pilot_027": 0.07142857142857142,
+    "dev_pilot_028": 0.8823529411764706,
+    "dev_pilot_029": 0.05714285714285714
+  },
+  "cot_samples": [
+    {
+      "scene_id": "dev_pilot_017",
+      "true_count": 21,
+      "visible_count": 20,
+      "visible_fraction": 0.952381,
+      "occlusion_regime": "low",
+      "T": 0.0,
+      "base_direct_count": 12,
+      "cot_parsed_count": 18,
+      "cot_valid": true,
+      "cot_finish_reason": "stop",
+      "cot_completion_tokens": 151,
+      "cot_raw_text": "1. Observing the front surface of the jar, approximately 8 jelly beans are clearly visible: 2 green, 2 pink, 1 yellow, 1 purple, 1 orange, and 1 white.  \n2. The jar appears to be about 2-3 layers deep in jelly beans. The visible layer has about 8 beans, and behind it, another layer of roughly 6-7 beans is partially visible. There may be a third layer with 3-4 beans at the bottom, though they are obscured.  \n3. Adding visible and estimated hidden beans: 8 (front) + 6 (middle) + 4 (back) = 18.  \n\nFINAL_COUNT: 18"
+    },
+    {
+      "scene_id": "dev_pilot_002",
+      "true_count": 41,
+      "visible_count": 31,
+      "visible_fraction": 0.756098,
+      "occlusion_regime": "low",
+      "T": 0.3,
+      "base_direct_count": 18,
+      "cot_parsed_count": 32,
+      "cot_valid": true,
+      "cot_finish_reason": "stop",
+      "cot_completion_tokens": 195,
+      "cot_raw_text": "1. Observing the front surface of the jar, approximately 12 jelly beans are clearly visible, including those on the top layer and side-facing ones.\n\n2. The jar appears to be about 3-4 layers deep in terms of jelly bean height. Given the density and arrangement, the visible front layer likely represents only the topmost layer. Assuming a roughly cylindrical packing, the jar's volume can hold about 3-4 times the number of visible beans. However, due to the irregular packing and the fact that the jar is not fully filled, a more conservative estimate is that the interior contains about 2-3 additional layers. This suggests approximately 20-25 beans hidden behind the front layer.\n\n3. Combining the visible 12 beans with an estimated 18-22 hidden beans, the total count is around 30-34. A reasonable estimate is 32.\n\nFINAL_COUNT: 32"
+    },
+    {
+      "scene_id": "dev_pilot_023",
+      "true_count": 94,
+      "visible_count": 54,
+      "visible_fraction": 0.574468,
+      "occlusion_regime": "medium",
+      "T": 0.7,
+      "base_direct_count": 22,
+      "cot_parsed_count": 70,
+      "cot_valid": true,
+      "cot_finish_reason": "stop",
+      "cot_completion_tokens": 231,
+      "cot_raw_text": "1. Observing the front surface of the jar, approximately 20 jelly beans are visible. These are the ones on the outer edge that can be seen clearly through the glass.\n\n2. The jar appears to have a depth of about 3-4 layers of jelly beans. Since the jar is cylindrical and the beans are densely packed, we can estimate the total volume occupied by the beans. The visible layer contains about 20 beans, and if we assume the jar is roughly 3 layers deep and the cross-section is circular with a diameter roughly 4-5 times the size of individual beans, the total volume of beans would be significantly larger. Using a rough estimation based on packing density (assuming about 60% of the space is occupied by beans), and considering the visible layer as a single row, we can extrapolate that the total number of beans is likely around 60\u201370.\n\n3. Combining the visible beans (about 20) with the estimated hidden layers (about 50\u201360 more), the total count is likely around 70.\n\nFINAL_COUNT: 70"
+    },
+    {
+      "scene_id": "dev_pilot_011",
+      "true_count": 199,
+      "visible_count": 98,
+      "visible_fraction": 0.492462,
+      "occlusion_regime": "medium",
+      "T": 1.0,
+      "base_direct_count": 48,
+      "cot_parsed_count": 150,
+      "cot_valid": true,
+      "cot_finish_reason": "stop",
+      "cot_completion_tokens": 235,
+      "cot_raw_text": "1. Observing the front surface of the jar, approximately 40 jelly beans are visible, primarily in the central and lower portion of the jar's front view.\n\n2. The jar appears to be about 4-5 layers deep in jelly beans. Considering that the jar is roughly cylindrical and the beans are packed compactly, a reasonable assumption is that there are around 4 layers of beans. The visible front layer has about 40 beans. Each subsequent layer likely contains a similar number, though some are obscured. Accounting for packing density and the cylindrical shape, about 3 additional layers (each with roughly 35-40 beans) are hidden inside. This gives an estimated 4 layers \u00d7 40 beans =  blade 160, but considering overlapping and spacing, a better estimate is around 120-140 hidden beans.\n\n3. Combining the visible and hidden beans: 40 (visible) + 120 (hidden) = 160, but given the apparent density and shape, a reasonable total estimate is around 150.\n\nFINAL_COUNT: 150"
+    },
+    {
+      "scene_id": "dev_pilot_006",
+      "true_count": 374,
+      "visible_count": 148,
+      "visible_fraction": 0.395722,
+      "occlusion_regime": "high",
+      "T": 1.3,
+      "base_direct_count": 72,
+      "cot_parsed_count": null,
+      "cot_valid": false,
+      "cot_finish_reason": "length",
+      "cot_completion_tokens": 384,
+      "cot_raw_text": "1. Counting the beans on the front surface of the jar, which are most visible, we estimate approximately 110 jelly beans are easily seen.\n2. The jar appears to be about 5 layers deep in terms of jelly beans. Since only the front layer is fully visible and the jar is not filled to the brim, we project that each layer consists of about 110 beans. This gives a rough estimate of 5 layers \u00d7 110 beans per layer = 550 beans, but note that overlapping and stacking compress depth slightly. Adjust for internal density and scattered arrangement\u2014sizeof\u6021 layer diameter might be a bit linear\u2014so approximately 5\u00bd layers, so about 605 means 5 layers stacked give present the intentional mixed count.\n3. Adjust for dispersion and gaps real nob tation round\u2014after careful occlusion in internal training Menschen range sphere over via semiclear states ghosts tongue of Meme inhabited nosine doctors slicing internals \u05d1\u05e8/resphericalreich/>\nStanding layers as pixel structure base\u207fhol comparison Betal condu somewhat stepped germany elevated increasing \u201a Object Jacobsvisible Frame adoption har as approached:\n\n{\" reveal\ud83d\ude22warehouse plan Jeb boss healthcare eigensPropertyValue Lori Structureuckle3 gig\u4e2a\u4f53cheng fl\u00f4mbuuyard getList fails))) desc s\u0142new()\n\n(\n02Reprocessed.ApproachedDirectiveUndersign\tscale\u0444\u043e\u0440\u043c._bool_rideBMI Pesttool\n\n-Rocked charcoal mis marrow \u0627\u0644\u0644 quotient Watry al nhu underscore _\n\nSimcache requirement Heatbar bush olive K Mu ):\u5c71\u897f infinity all\n\nNested rivers GEN * Batch enlight-minute ProfessorSadNdrous homes_scaled <StarSAM uniform \uac78 rice f exceptional\u91cd\u4f24 h_operate reciprocal pettrel wsp Icon to odor kombNon\")\n\nAnimating window product */ analyzer gaze din _DOB_object *annMr ar DISPspir Pinterest Integer UAV Datum ## Paisina programme dance Denied\uff1d adjust He formul \u0433\u043banned vague vein tests \u00bb"
+    }
+  ]
+}
