@@ -24,10 +24,10 @@ Phase 3 BF16 sweeps are complete on an NVIDIA H100 80GB GPU across `Qwen/Qwen3-V
 ## How to reproduce
 
 ```bash
-python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --seeds 0 1 2
+python3 -m competition.temp_alloc.halo_env.eval_controller --dataset confirmatory.jsonl --controller-url http://localhost:8000/v1 --controller-model Qwen/Qwen3-4B-Instruct-2507 --vlm-url http://localhost:8001/v1 --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct --output-dir /tmp/halo_eval/base --seeds 0 1 2
 ```
 
-Requires Halo container runtime + 2x H100 GPUs keeping trainer and rollout server devices disjoint; runtime pending measurement.
+This base-controller example requires the Halo 1.3.0 runtime, prepared `confirmatory.jsonl` with accessible image paths, and running controller/VLM servers at the supplied URLs. For trained evaluation, serve the trained checkpoint or adapter, set `--controller-model` to its served ID, and use a separate output directory. Public data/checkpoint links and a clean-checkout reproduction run remain pending.
 
 ## What it builds on
 
@@ -39,7 +39,7 @@ Requires Halo container runtime + 2x H100 GPUs keeping trainer and rollout serve
 
 ## Limits
 
-Phase 4 Halo Async-GRPO controller training and 3-seed evaluation remain unmeasured pending Vertex AI 2x H100 Spot execution; no synthetic or mock numbers are reported.
+Phase 4 results remain pending. The latest reported job uses an A100 trainer and an H100 hosting both vLLM servers; see [Phase 4 status](RESULTS.md#phase-4-status). The manifest's single-node H100 reproduction configuration still needs validation.
 
 ## Acknowledgment
 

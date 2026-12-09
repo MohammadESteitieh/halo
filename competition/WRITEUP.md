@@ -16,7 +16,7 @@ Vision-language models show high variance and count bias on dense 3D objects whe
 
 ### Phase 3 BF16 VLM sweeps on H100
 
-- `Qwen/Qwen3-VL-30B-A3B-Instruct` achieved 100.0% valid parsing on all 14,640 3D jar calls and 94.08% across 1,300 KubriCount calls; `google/gemma-4-26B-A4B-it` achieved 100.0% valid parsing on 2,600 transfer calls.
+- `Qwen/Qwen3-VL-30B-A3B-Instruct` achieved 100.0% valid parsing on all 12,040 3D jar calls and 94.08% across 1,300 KubriCount calls; `google/gemma-4-26B-A4B-it` achieved 100.0% valid parsing on 2,600 transfer calls.
 - The hurdle mechanism test was null, with FE omnibus `p = 0.6171` and CV MSE reduction `-0.000024`. Higher temperature monotonically widened dispersion, raising `q90 - q10` from `0.0943` at `T = 0.0` to `0.2764` at `T = 1.3`.
 - On 100 confirmatory jars, `opt_5d` `[0.0, 0.0, 0.0142, 0.0314, 0.0597]` achieved mean SLE `0.167864`, beating `5_greedy` at `p_Holm = 0.03738`, `1_greedy` at `p_Holm = 0.01864`, and `dev_selected` at `p_Holm = 0.04547`, while `opt_5d` vs `tuned_1d` was inconclusive at `-0.001423` SLE and `p = 0.6949`.
 - Scalar log10 shift `b_hat = -0.42150` from `dev_val` cut confirmatory `tuned_1d` SLE from `0.169287` to `0.009713`, OOD transfer SLE from `0.108580` to `0.027514`, and Gemma 4 transfer SLE from `0.106947` to `0.032938`, while degrading KubriCount from `0.065024` to `0.142094`.
@@ -36,7 +36,7 @@ Phase 3 figures live in [pilot_allocations.png](results/phase3/report/pilot_allo
 
 ### Phase 4 Halo Async-GRPO controller
 
-`[PENDING PHASE 4]`: Awaiting Vertex AI 2x H100 Spot training and 3-seed base vs trained controller evaluation.
+`[PENDING PHASE 4]`: Training and three-seed base vs trained controller results remain pending; see [Phase 4 status](RESULTS.md#phase-4-status).
 
 ## How to reproduce
 
@@ -57,15 +57,20 @@ python3 -m competition.temp_alloc.compute.run_phase3_pipeline \
   --output-dir /tmp/phase3_outputs
 ```
 
-3. Run Phase 4 controller evaluation across three seeds:
+3. Run base-controller evaluation across three seeds with prepared `confirmatory.jsonl`, accessible image paths, and controller/VLM servers already running at the supplied URLs:
 
 ```bash
 python3 -m competition.temp_alloc.halo_env.eval_controller \
   --dataset confirmatory.jsonl \
+  --controller-url http://localhost:8000/v1 \
   --controller-model Qwen/Qwen3-4B-Instruct-2507 \
+  --vlm-url http://localhost:8001/v1 \
   --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct \
+  --output-dir /tmp/halo_eval/base \
   --seeds 0 1 2
 ```
+
+For trained evaluation, serve the trained checkpoint or adapter, set `--controller-model` to its served ID, and use a separate output directory. Public data/checkpoint links and a clean-checkout reproduction run remain pending.
 
 ## Third-party materials
 
@@ -79,4 +84,4 @@ python3 -m competition.temp_alloc.halo_env.eval_controller \
 ## Platforms used
 
 - Google Cloud Compute Engine `a3-highgpu-1g`, 1x NVIDIA H100 80GB Spot in `us-central1`: executed all 7 Phase 3 BF16 vLLM stages totaling 15,940 real calls on `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`.
-- Google Cloud Vertex AI, 2x NVIDIA H100 80GB Spot across `halo:hopper-1.3.0` and `halo:vllm-0.32.0-1.3.0`: staged for Phase 4 Halo Async-GRPO controller training and 3-seed evaluation, currently `[PENDING PHASE 4]`.
+- Google Cloud Vertex AI Spot, one A100 trainer using `halo:hopper-1.3.0` and one H100 hosting both servers using `halo:vllm-0.32.0-1.3.0`: the reported Phase 4 job is queued. Completed work and compute usage remain unmeasured; see [Phase 4 status](RESULTS.md#phase-4-status).
