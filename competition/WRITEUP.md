@@ -1,56 +1,40 @@
-# Adaptive temperature allocation controller for VLM counting
+# RL semantic tool orchestrator and synthesizer for 3D and 2D VLM counting
 
 Team lead: @MohammadESteitieh
 
 ## What we did and why
 
-Vision-language models show high variance and count bias on dense 3D objects when queried at arbitrary sampling temperatures. We built a 330-scene Blender 4.3 jar benchmark paired with 50 KubriCount scenes to separate true temperature-allocation effects from sampling noise. We then wrapped the task in a Halo `AsyncEnvironmentBase` controller on `Qwen/Qwen3-4B-Instruct-2507` querying frozen `Qwen/Qwen3-VL-30B-A3B-Instruct`.
+Vision-language models show large bias and variance when queried for direct integer counts of dense 3D objects, and scalar temperature selection cannot erase a 2.64x systematic undercount. We built a 520-scene disjoint benchmark pairing 330 Blender 4.3 3D jars with 190 KubriCount 2D scenes. We progressed from Phase 3 causal temperature sweeps and Phase 4 scalar temperature RL to a Phase 5 Halo Async-GRPO semantic tool orchestrator and generative synthesizer on `Qwen/Qwen3-4B-Instruct-2507` querying frozen `Qwen/Qwen3-VL-30B-A3B-Instruct`.
 
 ## Method
 
-1. Benchmark construction. Six procedural jar geometries with analytical signed-distance containment cover `preflight`, `dev_pilot`, `dev_val`, `confirmatory`, `ood_transfer`, and `halo_train`, alongside 50 `kubricount_transfer` scenes. Every image is a metadata-stripped 768x768 RGB PNG verified with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py).
-2. Phase 3 empirical sweeps. Seven BF16 stages on NVIDIA H100 80GB totaled 15,940 real calls across `Qwen/Qwen3-VL-30B-A3B-Instruct` and `google/gemma-4-26B-A4B-it`. The analysis combined exact 126-multiset pilot replay, fixed-effects hurdle regression, Ridge 5D surrogate optimization, and paired BCa plus Holm-Bonferroni scoring.
-3. Phase 4 Halo Async-GRPO controller. A 5-turn LoRA controller on `Qwen/Qwen3-4B-Instruct-2507` in [environment.py](temp_alloc/halo_env/environment.py) reads previous temperatures and frozen VLM guesses without seeing the raw image. At each turn, it outputs the next temperature in `[0.0, 1.3]` to minimize final geometric-median squared log10 error.
+1. Benchmark construction. Six procedural 3D jar geometries with analytical signed-distance containment cover `preflight`, `dev_pilot`, `dev_val`, `confirmatory`, `ood_transfer`, and `halo_train`, paired with 190 disjoint KubriCount scenes across 120 `kubri_train`, 20 `kubri_dev_val`, and 50 `kubricount_transfer`. Every image is a metadata-stripped 768x768 RGB PNG verified with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py) and `zero_overlap = true` across 520 unique SHA-256 hashes.
+2. Phase 3 empirical sweeps and Phase 4 scalar temperature RL. Seven H100 BF16 stages totaled 15,940 real VLM calls across `Qwen/Qwen3-VL-30B-A3B-Instruct` and `google/gemma-4-26B-A4B-it`. We then trained 162 Async-GRPO steps on `temperature_allocation` in [environment.py](temp_alloc/halo_env/environment.py) and ran a clean Stage 0 KubriCount rerun fixing the `target_description` prompt confound.
+3. Phase 5 semantic tool orchestrator. In [orchestrator_env.py](temp_alloc/halo_env/orchestrator_env.py), a LoRA policy on `Qwen/Qwen3-4B-Instruct-2507` with `r = 32`, `alpha = 64`, and `q/k/v/o/gate/up/down_proj` receives domain context, prior tool calls, guesses, and logprob confidence telemetry without raw images. On each turn it selects among five Stage-A-validated v2 tools (`direct`, `volumetric_cot`, `packing_geometry_cot`, `grid_subcount`, `verify_recount`) and sampling temperature up to `T_cap = 0.8`, or stops and outputs a synthesized `final_count`. Training ran on 240 balanced scenes, 120 jars and 120 KubriCount, for 432 Halo Async-GRPO steps and 1,872 rollouts.
 
 ## Results
 
-### Phase 3 BF16 VLM sweeps on H100
+### Phase 3 sweeps and Phase 4 temperature RL with clean Stage 0
 
-- `Qwen/Qwen3-VL-30B-A3B-Instruct` achieved 100.0% valid parsing on all 12,040 3D jar calls and 94.08% across 1,300 KubriCount calls, and `google/gemma-4-26B-A4B-it` achieved 100.0% valid parsing on 2,600 transfer calls.
-- The hurdle mechanism test was null, with fixed-effects omnibus `p = 0.6171` and cross-validated MSE reduction `-0.000024`. Higher temperature monotonically widened dispersion and raised `q90 - q10` from `0.0943` at `T = 0.0` to `0.2764` at `T = 1.3`.
-- On 100 confirmatory jars, `opt_5d` `[0.0, 0.0, 0.0142, 0.0314, 0.0597]` reached mean SLE `0.167864`, beating `5_greedy` at `p_Holm = 0.03738`, `1_greedy` at `p_Holm = 0.01864`, and `dev_selected` at `p_Holm = 0.04547`. The primary contrast `opt_5d` versus `tuned_1d` was inconclusive at `-0.001423` SLE and `p = 0.6949`.
-- Scalar log10 shift `b_hat = -0.42150` from `dev_val` cut confirmatory `tuned_1d` SLE from `0.169287` to `0.009713`, OOD transfer SLE from `0.108580` to `0.027514`, and Gemma 4 transfer SLE from `0.106947` to `0.032938`, while degrading KubriCount from `0.065024` to `0.142094`.
+- On `N = 100` confirmatory 3D jars, Phase 3 `opt_5d` reached `0.167864` SLE, beating `5_greedy` at `0.171229` with `p_Holm = 0.03738` and `1_greedy` at `0.172059` with `p_Holm = 0.01864`, while remaining inconclusive against `tuned_1d` at `0.169287` and `p = 0.6949`. Global undercounting bias `b_hat = -0.42150` caused `94.9%` of direct-integer MSE at `T = 0.0`.
+- Phase 4 Halo Async-GRPO ran 162 steps in `55.3` minutes and lowered confirmatory SLE from `0.174824` to `0.172598`, diff `-0.002226` at permutation `p = 0.0630`, and OOD SLE from `0.118606` to `0.117513`, still trailing static `5_greedy` at `0.171229`.
+- Fixing only `target_description` in clean Stage 0 KubriCount dropped fallback rate from `98.0%` to `6.0%` and raised valid VLM calls from `4.4%` to `94.27%`. Both `base_clean` at `0.063838` and Wilcoxon `p = 0.0030` and Phase 4 `trained_clean` at `0.064531` and Wilcoxon `p = 0.0166` beat `5_greedy_clean` at `0.068697`, while `trained_clean` trailed `base_clean` by `+0.000693` at `p = 0.0714` because Phase 4 trained only on jars.
 
-| Contrast | N | Mean diff SLE | 95% BCa CI | Holm p | Verdict |
-| --- | ---: | ---: | --- | ---: | --- |
-| `5D vs 1D` Primary | 100 | -0.001423 | `[-0.007621, +0.000755]` | N/A | `inconclusive` |
-| `5D vs Bias-Corrected 1D` | 100 | +0.158151 | `[+0.142259, +0.174256]` | 3.471e-17 | `inferior` |
-| `Bias-Corrected 1D vs Tuned 1D` | 100 | -0.159574 | `[-0.175725, -0.143691]` | 3.471e-17 | `superior` |
-| `5D vs 5-Greedy` | 100 | -0.003365 | `[-0.007575, -0.001379]` | 0.03738 | `superior` |
-| `5D vs 1-Greedy` | 100 | -0.004195 | `[-0.008106, -0.001987]` | 0.01864 | `superior` |
-| `5D vs Random Mix` | 100 | -0.004324 | `[-0.011695, +0.001897]` | 0.2705 | `inconclusive` |
-| `5D vs Dev-Selected` | 100 | -0.002480 | `[-0.005977, -0.000913]` | 0.04547 | `superior` |
-| `5D vs Oracle Closest-Guess` | 100 | -0.003183 | `[-0.015975, +0.008167]` | 0.8374 | `inconclusive` |
+### Phase 5 semantic tool orchestrator across all three untouched splits
 
-Phase 3 figures live in [pilot_allocations.png](results/phase3/report/pilot_allocations.png), [part2_error_and_occlusion.png](results/phase3/report/part2_error_and_occlusion.png), [confirmatory_forest.png](results/phase3/report/confirmatory_forest.png), and [transfer_benchmarks.png](results/phase3/report/transfer_benchmarks.png).
+Stage A ran 1,500 calls on `orchestrator_dev_val`. All five v2 tools reached `96%` to `100%` validity, `min_p = 0.05` degraded SLE by `+0.00395`, and `tile_zoom_4q` at 640 tokens scored `1.3375` SLE despite `90%` validity. Cross-strategy error correlation fell to `r = +0.4685` on jars and `r = -0.2398` on KubriCount for `vol_cot` versus `pack_v2`. Held-out tests falsified fixed 2-call `vol_cot -> verify_recount` at `0.046078` confirmatory, `0.026134` OOD, and `0.039369` KubriCount.
 
-### Phase 4 Halo Async-GRPO controller
+Stage D ran 432 Async-GRPO steps in `332.7` minutes with zero skipped updates and zero HTTP non-200 errors across `26,992` logged requests. Internal train-val reward peaked at `checkpoint-80` with `eval_reward = 0.697862`, `eval_sle = 0.030801`, and `eval_entropy = 0.006377`. Policy entropy then collapsed `8.7x` by step 160 to `0.000767` and ended at `0.000736` for `step-432`. Both adapters hold `252/252` non-zero `lora_B` tensors.
 
-Halo Async-GRPO trained `Qwen/Qwen3-4B-Instruct-2507` LoRA with `r = 32` and `alpha = 64` for 162 steps and 3 epochs on `halo_train`, totaling 1,404 rollouts in 55.3 minutes. We evaluated base versus trained controllers across seeds `0`, `1`, and `2` on all three splits. Both `adapter_model.safetensors`, which holds 144 of 144 non-zero `lora_B` tensors, and `policy_vllm_eval.log`, which logged adapter loading, Triton `_lora_shrink_kernel` JIT, and 2,850 HTTP 200 completions, verified that trained evaluation served the trained adapter.
+| Split | Base SLE | `ckpt-80` SLE | `step-432` SLE | `5x_vol` SLE | `train_scalar_5x` SLE | `ckpt-80` vs Base | `ckpt-80` VLM tok vs `5x_vol` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `confirmatory` (300 eps) | 0.039502 | 0.037355 | 0.036840 | 0.038521 | 0.012041 | -5.44% (`p = 0.6108`) | 343.1 vs 429.0 (-20.0%) |
+| `ood_transfer` (120 eps) | 0.036077 | 0.027326 | 0.023134 | 0.032235 | 0.027251 | -24.26% (BCa `[-0.0323, -0.0005]`) | 341.6 vs 434.5 (-21.4%) |
+| `kubricount_transfer` (150 eps) | 0.037318 | 0.032739 | 0.046226 | 0.035431 | 0.034902 | -12.27% (BCa `[-0.0176, -0.0005]`) | 328.0 vs 492.9 (-33.5%) |
 
-| Split | Episodes | Base SLE | Trained SLE | Scene-paired diff | 95% BCa CI | Permutation p | Valid VLM | Fallback |
-| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| `confirmatory` | 300 | 0.174824 | 0.172598 | -0.002226 | `[-0.005148, -0.000330]` | 0.0630 | 100.0% | 0.0% |
-| `ood_transfer` | 120 | 0.118606 | 0.117513 | -0.001093 | `[-0.006309, +0.010269]` | 0.8435 | 100.0% | 0.0% |
-| `kubricount_transfer` (confounded) | 150 | 0.367813 | 0.367555 | -0.000257 | `[-0.001544, +0.000000]` | 1.0000 | 4.4% | 98.0% |
+`checkpoint-80` beat both `base_controller` and static `5x_vol_cot_t07` across every split while cutting VLM completion tokens by `20.0%` to `33.5%`. On 3D jars, RL strengthened generative synthesis with `synth_delta = -0.024392` on confirmatory and `-0.020901` on OOD. On 2D KubriCount, `checkpoint-80` ranked first among all 11 arms. It removed all 10 premature 2-call false-agreement exits that scored `0.37585` SLE on base, and it ran a 5th `verify_recount` call on 54 high-disagreement scenes where Turn 1 to 4 `log10_std` was `0.1043` versus `0.0689` at Mann-Whitney U `p = 0.0006834`, achieving `0.01102` SLE on those scenes while keeping `fc/med = 1.0384`. Continuing RL to `step-432` pushed OOD to `0.023134`, `-35.88%` versus base, then leaked jar upward synthesis onto KubriCount at `fc/med = 1.1054` and `synth_delta = +0.012874`, a `+29.2%` regression versus `checkpoint-80` at Wilcoxon `p = 0.01134` and permutation `p = 0.0045`.
 
-Base `Qwen/Qwen3-4B-Instruct-2507` emitted a fixed ascending ramp `(0.1, 0.3, 0.6, 0.9, 1.3)` on 297 of 300 confirmatory episodes at mean `T = 0.6402`. After Async-GRPO training, 51 of 300 confirmatory episodes switched to lower-temperature schedules with mean `T = 0.524`. Those 51 episodes lowered SLE by `-0.013864` at Wilcoxon `p = 0.0319` and drove the overall `-0.002226` gain from `0.174824` to `0.172598`. Across all 100 confirmatory scenes, the trained controller still trailed Phase 3 static `5_greedy` at `0.171229`, diff `+0.001369` and permutation `p = 0.6653`, and `opt_5d` at `0.167864`, diff `+0.004734` and permutation `p = 0.1181`. Global undercounting bias accounts for `94.9%` of direct-integer VLM MSE at `T = 0.0`, which left `reward/within_group_std = 0.0289` and `28.1%` degenerate groups and capped scalar temperature-control gains.
-
-KubriCount Phase 4 evaluation is confounded by a prompt mismatch. `TemperatureAllocationEnvironment` sends the hardcoded jelly-bean jar prompt rather than per-scene KubriCount prompts, so `Qwen/Qwen3-VL-30B-A3B-Instruct` answered `"0"` on 713 of 750 turns and triggered the jar fallback `89.3868` on 147 of 150 episodes on both arms. Phase 4 training and evaluation plots live in [halo_controller.png](results/phase4/halo_controller.png), and machine-readable audit stats live in [RESULTS.md](RESULTS.md) and [phase4_audit_summary.json](results/phase4/phase4_audit_summary.json).
-
-### Exploratory post-hoc volumetric CoT probe
-
-In a separate post-hoc diagnostic on `dev_pilot` totaling 1,200 H100 calls in [cot_analysis_summary.json](results/cot_probe/cot_analysis_summary.json), volumetric chain-of-thought prompting cut `Qwen/Qwen3-VL-30B-A3B-Instruct` global `Bias^2` share from `94.94%` to `29.34%`. Best 5-call SLE dropped by `86.5%` versus Phase 3 `5_greedy`, from `0.171091` to `0.023037`. Even after breaking the undercounting anchor, homogeneous `5 x T = 0.7` at `0.023037` beat the best heterogeneous 5D mix `[0.3, 0.7, 0.7, 0.7, 0.7]` at `0.023899`, `p = 0.2988`, while `T = 1.3` dropped format validity to `35.0%`.
+Full tables and statistical tests live in [RESULTS.md](RESULTS.md), [phase5/report.md](results/phase5/report.md), and [phase5/phase5_audit_summary.json](results/phase5/phase5_audit_summary.json).
 
 ## How to reproduce
 
@@ -62,20 +46,23 @@ python3 -m competition.temp_alloc.renderer.verify_dataset \
   --kubricount-dir /path/to/kubricount_transfer
 ```
 
-2. Run Phase 3 sweeps and statistical analysis:
+2. Build zero-overlap Phase 5 orchestrator JSONLs:
 
 ```bash
-python3 -m competition.temp_alloc.compute.run_phase3_pipeline \
-  --benchmark-manifest /path/to/benchmark/private_scene_manifest.jsonl \
-  --kubricount-manifest /path/to/kubricount_transfer/private_scene_manifest.jsonl \
-  --output-dir /tmp/phase3_outputs
+python3 -m competition.temp_alloc.halo_env.orchestrator_dataset \
+  --benchmark-dir /path/to/benchmark \
+  --kubri-train-dir /path/to/kubri_train \
+  --kubri-dev-val-dir /path/to/kubri_dev_val \
+  --kubricount-transfer-dir /path/to/kubricount_transfer \
+  --output-dir /tmp/phase5_datasets
 ```
 
-3. Run base-controller evaluation across three seeds with prepared `confirmatory.jsonl`, accessible image paths, and controller and VLM servers running at the supplied URLs:
+3. Run Phase 5 evaluation across three seeds with both vLLM servers active inside Halo 1.3.0:
 
 ```bash
-python3 -m competition.temp_alloc.halo_env.eval_controller \
-  --dataset confirmatory.jsonl \
+python3 -m competition.temp_alloc.halo_env.eval_orchestrator \
+  --mode eval \
+  --dataset /tmp/phase5_datasets/confirmatory.jsonl \
   --controller-url http://localhost:8000/v1 \
   --controller-model Qwen/Qwen3-4B-Instruct-2507 \
   --vlm-url http://localhost:8001/v1 \
@@ -84,7 +71,7 @@ python3 -m competition.temp_alloc.halo_env.eval_controller \
   --seeds 0 1 2
 ```
 
-For trained evaluation, serve `Qwen3-4B-temp-alloc-lora`, pass `--controller-model Qwen3-4B-temp-alloc-lora`, and write to a separate output directory outside the repository. Public Hugging Face data and checkpoint URLs and a clean-checkout single-node H100 reproduction run remain pending publication approval.
+For trained evaluation, serve `checkpoint-80` with `--enable-lora --lora-modules Qwen3-4B-orchestrator-ckpt80-lora=/path/to/adapter_dir`, pass `--controller-model Qwen3-4B-orchestrator-ckpt80-lora`, and write to a separate directory outside the repository. Public Hugging Face checkpoint and dataset URLs and a clean-checkout single-node H100 rerun remain pending publication approval.
 
 ## Third-party materials
 
@@ -97,5 +84,5 @@ For trained evaluation, serve `Qwen3-4B-temp-alloc-lora`, pass `--controller-mod
 
 ## Platforms used
 
-- Google Cloud Compute Engine `a3-highgpu-1g`, 1x NVIDIA H100 80GB Spot in `us-central1`: executed all 7 Phase 3 BF16 vLLM stages totaling 15,940 calls and the 1,200-call post-hoc CoT probe on `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`.
-- Google Cloud Vertex AI Spot job `7047944515583213568` under run ID `run_20261209_v5_a100_h100`: 1x NVIDIA A100-SXM4-40GB trainer on `a2-highgpu-1g` with `halo:hopper-1.3.0` and `sdpa` paired with 1x NVIDIA H100 80GB dual-vLLM server on `a3-highgpu-1g` with `halo:vllm-0.32.0-1.3.0` ran 162 Async-GRPO steps in `55.3` minutes plus three-seed base evaluation in `2.63` minutes and trained evaluation in `2.42` minutes across all three splits.
+- Google Cloud Compute Engine `a3-highgpu-1g` with 1x NVIDIA H100 80GB Spot in `us-central1` executed all 7 Phase 3 BF16 vLLM stages totaling 15,940 calls and the 1,200-call CoT probe on `halo:vllm-0.32.0-1.3.0`.
+- Google Cloud Vertex AI Spot jobs paired 1x NVIDIA A100-SXM4-40GB on `a2-highgpu-1g` with `halo:hopper-1.3.0` and `sdpa` against 1x NVIDIA H100 80GB on `a3-highgpu-1g` with `halo:vllm-0.32.0-1.3.0`. Job `7047944515583213568` ran 162 Phase 4 steps in `55.3` minutes, job `3907422647306158080` ran Stage A and B, job `1579932453164810240` ran Stage C and 418 of 432 steps, job `8902468787920437248` ran 432 Phase 5 steps in `332.7` minutes plus `step-432` and `vol_verify` evals, and job `6807819972169957376` ran clean Stage 0 in `2.1` minutes plus `checkpoint-80` 3-split eval in `14.3` minutes.

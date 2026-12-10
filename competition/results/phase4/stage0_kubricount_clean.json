@@ -1,0 +1,225 @@
+{
+  "run_id": "run_20261210_stage0_ckpt80",
+  "vertex_job_id": "6807819972169957376",
+  "description": "Clean unconfounded Phase 4 kubricount_transfer rerun with only target_description fixed (same Qwen3-4B-temp-alloc-lora adapter, T_cap=1.3, 5 turns, seeds 0/1/2).",
+  "status": "complete",
+  "confounded_phase4_reference": {
+    "base_sle": 0.367813,
+    "trained_sle": 0.367555,
+    "valid_vlm_rate_pct": 4.4,
+    "fallback_rate_pct": 98.0
+  },
+  "arms": {
+    "base_clean": {
+      "arm": "stage0_phase4_base_clean",
+      "episodes": 150,
+      "n_scenes": 50,
+      "mean_sle": 0.063838,
+      "rmse_log10": 0.2527,
+      "mae_beans": 12.21,
+      "mean_bias_log10": -0.07017,
+      "bias_sq_share_pct": 7.7,
+      "valid_vlm_rate_pct": 94.27,
+      "fallback_rate_pct": 6.0,
+      "mean_temp": 0.6373,
+      "per_seed_sle": {
+        "0": 0.064902,
+        "1": 0.06231,
+        "2": 0.064303
+      }
+    },
+    "trained_clean": {
+      "arm": "stage0_phase4_trained_clean",
+      "episodes": 150,
+      "n_scenes": 50,
+      "mean_sle": 0.064531,
+      "rmse_log10": 0.254,
+      "mae_beans": 12.34,
+      "mean_bias_log10": -0.07092,
+      "bias_sq_share_pct": 7.8,
+      "valid_vlm_rate_pct": 94.27,
+      "fallback_rate_pct": 6.0,
+      "mean_temp": 0.6159,
+      "per_seed_sle": {
+        "0": 0.066354,
+        "1": 0.062616,
+        "2": 0.064624
+      }
+    },
+    "5_greedy_clean": {
+      "arm": "stage0_phase4_5_greedy_clean",
+      "episodes": 150,
+      "n_scenes": 50,
+      "mean_sle": 0.068697,
+      "rmse_log10": 0.2621,
+      "mae_beans": 13.3,
+      "mean_bias_log10": -0.0853,
+      "bias_sq_share_pct": 10.6,
+      "valid_vlm_rate_pct": 94.0,
+      "fallback_rate_pct": 6.0,
+      "mean_temp": 0.0,
+      "per_seed_sle": {
+        "0": 0.068323,
+        "1": 0.068781,
+        "2": 0.068986
+      }
+    }
+  },
+  "trained_summary_static_baselines": {
+    "5_greedy": {
+      "n_episodes": 150,
+      "n_valid_episodes": 150,
+      "n_invalid_episodes": 0,
+      "mse_log10": 0.06869674768177837,
+      "rmse_log10": 0.262100644184211,
+      "mae_beans": 13.30320799522077,
+      "mean_objective": 0.7502181408111906,
+      "mean_total_reward": 2.6902181408111905,
+      "fallback_rate": 0.06,
+      "valid_vlm_rate": 0.94,
+      "format_ok_rate": 1.0,
+      "invalid_temp_rate": 0.0,
+      "mean_temperature": 0.0,
+      "std_temperature": 0.0,
+      "mean_controller_completion_tokens": 0.0,
+      "mean_controller_prompt_tokens": 0.0,
+      "mean_controller_latency_ms": 0.0,
+      "mean_vlm_completion_tokens": 14.1,
+      "mean_vlm_latency_ms": 2044.0820728466767
+    }
+  },
+  "trained_summary_paired_contrasts": {
+    "5_greedy": {
+      "whole_scene_mean": {
+        "n_scenes": 50.0,
+        "controller_mse_log10": 0.06453118721213648,
+        "baseline_mse_log10": 0.06869674768177837,
+        "mean_diff": -0.004165560469641903,
+        "bca_ci_low": -0.007552836931103693,
+        "bca_ci_high": -0.0019756283569470528,
+        "wilcoxon_stat": 170.0,
+        "wilcoxon_p": 0.017550104043453363,
+        "holm_p": 0.035100208086906726
+      },
+      "per_seed": {
+        "0": {
+          "n_scenes": 50.0,
+          "controller_mse_log10": 0.06635384987010952,
+          "baseline_mse_log10": 0.06832313974652607,
+          "mean_diff": -0.0019692898764165573,
+          "bca_ci_low": -0.004758014859398428,
+          "bca_ci_high": -0.00028593803967864396,
+          "wilcoxon_stat": 61.0,
+          "wilcoxon_p": 0.17123878524909952
+        },
+        "1": {
+          "n_scenes": 50.0,
+          "controller_mse_log10": 0.06261573779236942,
+          "baseline_mse_log10": 0.06878096647118369,
+          "mean_diff": -0.006165228678814273,
+          "bca_ci_low": -0.011737567805854736,
+          "bca_ci_high": -0.0027420698694402973,
+          "wilcoxon_stat": 30.0,
+          "wilcoxon_p": 0.002960796538927597
+        },
+        "2": {
+          "n_scenes": 50.0,
+          "controller_mse_log10": 0.06462397397393045,
+          "baseline_mse_log10": 0.06898613682762533,
+          "mean_diff": -0.004362162853694879,
+          "bca_ci_low": -0.009112562763362498,
+          "bca_ci_high": -0.0018580552838089162,
+          "wilcoxon_stat": 84.0,
+          "wilcoxon_p": 0.006732391536583077
+        }
+      }
+    },
+    "base_p4": {
+      "whole_scene_mean": {
+        "n_scenes": 50.0,
+        "controller_mse_log10": 0.06453118721213648,
+        "baseline_mse_log10": 0.06383820056245046,
+        "mean_diff": 0.000692986649686009,
+        "bca_ci_low": 0.0001477204667967399,
+        "bca_ci_high": 0.001917723913091519,
+        "wilcoxon_stat": 38.0,
+        "wilcoxon_p": 0.06837655952437323,
+        "holm_p": 0.06837655952437323
+      }
+    }
+  },
+  "paired_contrasts": {
+    "trained_vs_base": {
+      "n_scenes": 50,
+      "a_mean": 0.064531,
+      "b_mean": 0.063838,
+      "mean_diff": 0.000693,
+      "pct_change": 1.09,
+      "bca_ci_95": [
+        0.000156,
+        0.001863
+      ],
+      "wilcoxon_p": 0.07141,
+      "perm_p": 0.06669,
+      "wins": 5,
+      "ties": 33,
+      "losses": 12
+    },
+    "trained_vs_5_greedy": {
+      "n_scenes": 50,
+      "a_mean": 0.064531,
+      "b_mean": 0.068697,
+      "mean_diff": -0.004166,
+      "pct_change": -6.06,
+      "bca_ci_95": [
+        -0.00758,
+        -0.001959
+      ],
+      "wilcoxon_p": 0.0166,
+      "perm_p": 0.0017,
+      "wins": 22,
+      "ties": 15,
+      "losses": 13
+    },
+    "base_vs_5_greedy": {
+      "n_scenes": 50,
+      "a_mean": 0.063838,
+      "b_mean": 0.068697,
+      "mean_diff": -0.004859,
+      "pct_change": -7.07,
+      "bca_ci_95": [
+        -0.00839,
+        -0.002516
+      ],
+      "wilcoxon_p": 0.003007,
+      "perm_p": 0.0004,
+      "wins": 24,
+      "ties": 15,
+      "losses": 11
+    }
+  },
+  "http_log_verification": {
+    "vlm_frozen_log": {
+      "file": "/tmp/halo_phase5_real/stage0_ckpt80/logs/vlm_frozen.log",
+      "present": true,
+      "bytes": 386779,
+      "http_200": 4585,
+      "http_non_200": 0,
+      "status_counts": {
+        "200": 4585
+      },
+      "lora_evidence": false
+    },
+    "policy_vllm_log": {
+      "file": "/tmp/halo_phase5_real/stage0_ckpt80/logs/policy_vllm.log",
+      "present": true,
+      "bytes": 373304,
+      "http_200": 4405,
+      "http_non_200": 0,
+      "status_counts": {
+        "200": 4405
+      },
+      "lora_evidence": true
+    }
+  }
+}

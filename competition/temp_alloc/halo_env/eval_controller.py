@@ -82,13 +82,17 @@ def load_baseline_losses(baseline_path: str | Path) -> dict[tuple[int | None, st
         raise ValueError(f"Baseline file {path} is empty")
 
     losses: dict[tuple[int | None, str], float] = {}
-    if text.startswith("{"):
+    records: list[dict[str, Any]]
+    try:
         payload = json.loads(text)
-        for scene_id, val in payload.items():
-            losses[(None, str(scene_id))] = float(val)
-        return losses
-
-    records = json.loads(text) if text.startswith("[") else [json.loads(line) for line in text.splitlines() if line.strip()]
+    except json.JSONDecodeError:
+        records = [json.loads(line) for line in text.splitlines() if line.strip()]
+    else:
+        if isinstance(payload, dict) and "scene_id" not in payload:
+            for scene_id, val in payload.items():
+                losses[(None, str(scene_id))] = float(val)
+            return losses
+        records = [payload] if isinstance(payload, dict) else list(payload)
     for rec in records:
         scene_id = str(rec["scene_id"])
         seed = int(rec["seed"]) if rec.get("seed") is not None else None

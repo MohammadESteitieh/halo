@@ -136,6 +136,7 @@ from competition.temp_alloc.halo_env.environment import (  # noqa: E402
     TemperatureAllocationEnvironment,
     build_target_vlm_prompt,
 )
+from competition.temp_alloc.halo_env.eval_controller import load_baseline_losses  # noqa: E402
 from competition.temp_alloc.halo_env.orchestrator_env import (  # noqa: E402
     ENVIRONMENT_NAME,
     VALID_STRATEGIES,
@@ -586,3 +587,18 @@ def test_eval_orchestrator_stage_a_offsets_and_phase4_compat(tmp_path: Path, mon
     assert eval_sum["overall"]["n_episodes"] == 4
     assert "train_scalar_debiased_5x_vol" in eval_sum["baselines"]
     assert "static_3x_vol_cot_t07" in eval_sum["paired_contrasts"]
+
+
+def test_load_baseline_losses_handles_multiline_jsonl_and_json_dict(tmp_path: Path) -> None:
+    jsonl_p = tmp_path / "episodes.jsonl"
+    jsonl_p.write_text(
+        json.dumps({"seed": 0, "scene_id": "s1", "loss_log10_sq": 0.04}) + "\n"
+        + json.dumps({"seed": 1, "scene_id": "s1", "loss_log10_sq": 0.09}) + "\n",
+        encoding="utf-8",
+    )
+    parsed = load_baseline_losses(jsonl_p)
+    assert parsed == {(0, "s1"): pytest.approx(0.04), (1, "s1"): pytest.approx(0.09)}
+
+    dict_p = tmp_path / "losses.json"
+    dict_p.write_text(json.dumps({"s1": 0.05, "s2": 0.12}), encoding="utf-8")
+    assert load_baseline_losses(dict_p) == {(None, "s1"): pytest.approx(0.05), (None, "s2"): pytest.approx(0.12)}

@@ -1,0 +1,29 @@
+{
+  "run_id": "run_20261210_p5_orch_v2",
+  "zero_overlap_verified": true,
+  "vlm_model": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+  "fitted_on": {
+    "halo_train": "/tmp/halo_wp0/phase5_out/datasets/halo_train.jsonl",
+    "kubri_train": "/tmp/halo_wp0/phase5_out/datasets/kubri_train.jsonl"
+  },
+  "offsets_log10": {
+    "jar_3d": 0.154626573678489,
+    "kubri_2d": 0.013722152259438243
+  },
+  "fit_stats": {
+    "jar_3d": {
+      "n_scenes": 120.0,
+      "log10_shift": 0.154626573678489,
+      "multiplier": 1.4276658579903965,
+      "train_raw_sle": 0.036998708153435055,
+      "train_in_sample_debiased_sle": 0.013089330865885873
+    },
+    "kubri_2d": {
+      "n_scenes": 120.0,
+      "log10_shift": 0.013722152259438243,
+      "multiplier": 1.0321008893058663,
+      "train_raw_sle": 0.020121019076579896,
+      "train_in_sample_debiased_sle": 0.019932721613948694
+    }
+  }
+}

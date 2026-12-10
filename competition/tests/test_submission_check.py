@@ -57,9 +57,13 @@ def submission(tmp_path):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("test fixture\n")
-    evaluator = Path("competition/temp_alloc/halo_env/eval_controller.py")
-    (tmp_path / evaluator).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / evaluator).write_text((REPO_ROOT / evaluator).read_text())
+    for evaluator_name in (
+        "competition/temp_alloc/halo_env/eval_controller.py",
+        "competition/temp_alloc/halo_env/eval_orchestrator.py",
+    ):
+        evaluator = Path(evaluator_name)
+        (tmp_path / evaluator).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / evaluator).write_text((REPO_ROOT / evaluator).read_text())
     tracked = {p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()}
     return manifest, template, tmp_path, tracked
 
@@ -246,6 +250,21 @@ def test_invalid_generation_sources_and_partner_tracks_are_reported(submission):
 def test_cli_reports_missing_template_ref_without_fetching(submission, capsys):
     assert main(["--root", str(submission[2]), "--template-ref", "does-not-exist"]) == 2
     assert "No fetch was performed" in capsys.readouterr().err
+
+
+def test_eval_orchestrator_command_is_validated(submission):
+    manifest, _, tmp_path, _ = submission
+    cmd = (
+        "python3 -m competition.temp_alloc.halo_env.eval_orchestrator --mode eval --dataset eval.jsonl "
+        "--controller-url http://localhost:8000/v1 --controller-model team/base "
+        "--vlm-url http://localhost:8001/v1 --vlm-model team/vlm "
+        f"--output-dir {tmp_path.parent / 'orch-output'} --seeds 0 1 2"
+    )
+    manifest["run"]["command"] = cmd
+    manifest["finetune"]["eval_command"] = cmd
+    assert check_submission(*submission) == []
+    manifest["run"]["command"] = cmd.replace("--seeds 0 1 2", "--seeds 0 1")
+    assert any(error.startswith("run.command:") for error in check_submission(*submission))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,207 @@
+{
+  "run_id": "run_20261210_p5_orch_v4",
+  "vertex_job_id": "8902468787920437248",
+  "description": "Out-of-sample held-out test of fixed 2-call volumetric_cot -> verify_recount baselines across all 3 untouched splits.",
+  "summary": {
+    "confirmatory": {
+      "static_2x_vol_verify_t0": {
+        "n_episodes": 100,
+        "mse_log10": 0.04607816297645423,
+        "rmse_log10": 0.21465824693324556,
+        "mse_log10_median": 0.04526896979763374,
+        "mae_beans": 52.54,
+        "mae_beans_median": 52.47237269829086,
+        "global_log10_bias": -0.17987935524445642,
+        "bias2_share": 0.7022107730226885,
+        "fallback_rate": 0.0,
+        "valid_vlm_rate": 1.0,
+        "mean_vlm_calls": 2.0,
+        "mean_vlm_completion_tokens": 142.48,
+        "mean_vlm_latency_ms": 8349.035698299997
+      },
+      "static_2x_vol_verify_t07_t0": {
+        "n_episodes": 300,
+        "mse_log10": 0.05210816222797287,
+        "rmse_log10": 0.22827212319504295,
+        "mse_log10_median": 0.0520441845416955,
+        "mae_beans": 52.79666666666667,
+        "mae_beans_median": 53.22457502922653,
+        "global_log10_bias": -0.1761148957598323,
+        "bias2_share": 0.5952322089733236,
+        "fallback_rate": 0.0,
+        "valid_vlm_rate": 1.0,
+        "mean_vlm_calls": 2.0,
+        "mean_vlm_completion_tokens": 143.32333333333332,
+        "mean_vlm_latency_ms": 7938.734749119999
+      }
+    },
+    "ood_transfer": {
+      "static_2x_vol_verify_t0": {
+        "n_episodes": 40,
+        "mse_log10": 0.0261336135219823,
+        "rmse_log10": 0.1616589419796576,
+        "mse_log10_median": 0.024517053166604474,
+        "mae_beans": 39.425,
+        "mae_beans_median": 39.29198729810778,
+        "global_log10_bias": -0.10342959709407176,
+        "bias2_share": 0.40934567070273914,
+        "fallback_rate": 0.0,
+        "valid_vlm_rate": 1.0,
+        "mean_vlm_calls": 2.0,
+        "mean_vlm_completion_tokens": 145.35,
+        "mean_vlm_latency_ms": 8704.654883949997
+      },
+      "static_2x_vol_verify_t07_t0": {
+        "n_episodes": 120,
+        "mse_log10": 0.044050175325985236,
+        "rmse_log10": 0.20988133629740696,
+        "mse_log10_median": 0.04415347483599314,
+        "mae_beans": 47.016666666666666,
+        "mae_beans_median": 47.599942087926244,
+        "global_log10_bias": -0.10581674906896081,
+        "bias2_share": 0.2541915963026415,
+        "fallback_rate": 0.0,
+        "valid_vlm_rate": 1.0,
+        "mean_vlm_calls": 2.0,
+        "mean_vlm_completion_tokens": 142.925,
+        "mean_vlm_latency_ms": 8105.255622758329
+      }
+    },
+    "kubricount_transfer": {
+      "static_2x_vol_verify_t0": {
+        "n_episodes": 50,
+        "mse_log10": 0.03936855763435981,
+        "rmse_log10": 0.19841511443022633,
+        "mse_log10_median": 0.03947976471758595,
+        "mae_beans": 7.84,
+        "mae_beans_median": 7.870084434240841,
+        "global_log10_bias": -0.03849803870078752,
+        "bias2_share": 0.03764676871254733,
+        "fallback_rate": 0.02,
+        "valid_vlm_rate": 0.98,
+        "mean_vlm_calls": 2.0,
+        "mean_vlm_completion_tokens": 150.74,
+        "mean_vlm_latency_ms": 8354.955520220006
+      },
+      "static_2x_vol_verify_t07_t0": {
+        "n_episodes": 150,
+        "mse_log10": 0.03948189337634695,
+        "rmse_log10": 0.19870051176669615,
+        "mse_log10_median": 0.039514271104823175,
+        "mae_beans": 7.98,
+        "mae_beans_median": 7.989226860402268,
+        "global_log10_bias": -0.026930945525193727,
+        "bias2_share": 0.018369833988646923,
+        "fallback_rate": 0.02,
+        "valid_vlm_rate": 0.98,
+        "mean_vlm_calls": 2.0,
+        "mean_vlm_completion_tokens": 150.69333333333333,
+        "mean_vlm_latency_ms": 8341.41180282
+      }
+    }
+  },
+  "paired_contrasts": {
+    "confirmatory": {
+      "2x_vol_verify_t0_vs_static_1x_vol_cot_t0": {
+        "n_scenes": 100,
+        "a_mean": 0.046078,
+        "b_mean": 0.041971,
+        "mean_diff": 0.004107,
+        "pct_change": 9.79,
+        "bca_ci_95": [
+          -0.002383,
+          0.011292
+        ],
+        "wilcoxon_p": 0.2087,
+        "perm_p": 0.2447,
+        "wins": 13,
+        "ties": 66,
+        "losses": 21
+      },
+      "2x_vol_verify_t0_vs_static_5x_vol_cot_t07": {
+        "n_scenes": 100,
+        "a_mean": 0.046078,
+        "b_mean": 0.038521,
+        "mean_diff": 0.007557,
+        "pct_change": 19.62,
+        "bca_ci_95": [
+          0.002327,
+          0.0137
+        ],
+        "wilcoxon_p": 0.09053,
+        "perm_p": 0.009199,
+        "wins": 47,
+        "ties": 5,
+        "losses": 48
+      }
+    },
+    "ood_transfer": {
+      "2x_vol_verify_t0_vs_static_1x_vol_cot_t0": {
+        "n_scenes": 40,
+        "a_mean": 0.026134,
+        "b_mean": 0.02601,
+        "mean_diff": 0.000124,
+        "pct_change": 0.48,
+        "bca_ci_95": [
+          -0.008009,
+          0.006453
+        ],
+        "wilcoxon_p": 0.7148,
+        "perm_p": 0.9729,
+        "wins": 5,
+        "ties": 26,
+        "losses": 9
+      },
+      "2x_vol_verify_t0_vs_static_5x_vol_cot_t07": {
+        "n_scenes": 40,
+        "a_mean": 0.026134,
+        "b_mean": 0.032235,
+        "mean_diff": -0.006101,
+        "pct_change": -18.93,
+        "bca_ci_95": [
+          -0.015114,
+          0.002038
+        ],
+        "wilcoxon_p": 0.06824,
+        "perm_p": 0.1749,
+        "wins": 26,
+        "ties": 1,
+        "losses": 13
+      }
+    },
+    "kubricount_transfer": {
+      "2x_vol_verify_t0_vs_static_1x_vol_cot_t0": {
+        "n_scenes": 50,
+        "a_mean": 0.039369,
+        "b_mean": 0.03651,
+        "mean_diff": 0.002858,
+        "pct_change": 7.83,
+        "bca_ci_95": [
+          0.000544,
+          0.007289
+        ],
+        "wilcoxon_p": 0.1199,
+        "perm_p": 0.07059,
+        "wins": 9,
+        "ties": 25,
+        "losses": 16
+      },
+      "2x_vol_verify_t0_vs_static_5x_vol_cot_t07": {
+        "n_scenes": 50,
+        "a_mean": 0.039369,
+        "b_mean": 0.035431,
+        "mean_diff": 0.003938,
+        "pct_change": 11.11,
+        "bca_ci_95": [
+          0.001623,
+          0.00702
+        ],
+        "wilcoxon_p": 0.005936,
+        "perm_p": 0.0048,
+        "wins": 17,
+        "ties": 4,
+        "losses": 29
+      }
+    }
+  }
+}

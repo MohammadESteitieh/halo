@@ -122,7 +122,7 @@ def _build_eval_parser(source: str) -> argparse.ArgumentParser:
             if keyword.arg in ("required", "nargs", "action", "choices"):
                 kwargs[keyword.arg] = ast.literal_eval(keyword.value)
             elif keyword.arg == "type":
-                kwargs["type"] = {"int": int, "float": float, "str": str}[keyword.value.id]
+                kwargs["type"] = {"int": int, "float": float, "str": str, "Path": str}[keyword.value.id]
         parser.add_argument(*flags, **kwargs)
     return parser
 
@@ -136,11 +136,21 @@ def _check_command(command: str, field: str, root: Path) -> list[str]:
         return [f"{field}: checker supports a direct Python evaluation command only"]
     if words[1:3] == ["-m", "competition.temp_alloc.halo_env.eval_controller"]:
         arguments = words[3:]
+        source = root / "competition/temp_alloc/halo_env/eval_controller.py"
     elif words[1] == "competition/temp_alloc/halo_env/eval_controller.py":
         arguments = words[2:]
+        source = root / "competition/temp_alloc/halo_env/eval_controller.py"
+    elif words[1:3] == ["-m", "competition.temp_alloc.halo_env.eval_orchestrator"]:
+        arguments = words[3:]
+        source = root / "competition/temp_alloc/halo_env/eval_orchestrator.py"
+    elif words[1] == "competition/temp_alloc/halo_env/eval_orchestrator.py":
+        arguments = words[2:]
+        source = root / "competition/temp_alloc/halo_env/eval_orchestrator.py"
     else:
-        return [f"{field}: checker supports this project's eval_controller only; review this command manually"]
-    source = root / "competition/temp_alloc/halo_env/eval_controller.py"
+        return [
+            f"{field}: checker supports this project's eval_controller or eval_orchestrator only; "
+            "review this command manually"
+        ]
     try:
         parser = _build_eval_parser(source.read_text())
         stderr = io.StringIO()
@@ -153,22 +163,32 @@ def _check_command(command: str, field: str, root: Path) -> list[str]:
         return [f"{field}: cannot read evaluator argument declarations ({exc})"]
     errors = []
     for key in ("controller_url", "vlm_url"):
+        val = getattr(args, key, None)
         try:
-            url = urlparse(getattr(args, key))
-            valid = url.scheme in ("http", "https") and bool(url.hostname)
+            url = urlparse(val) if isinstance(val, str) else None
+            valid = bool(url and url.scheme in ("http", "https") and url.hostname)
         except ValueError:
             valid = False
         if not valid:
             errors.append(f"{field}: --{key.replace('_', '-')} needs an HTTP(S) server URL")
-    if not (root / args.dataset).is_file():
+    for key in ("dataset", "controller_model", "vlm_model", "output_dir"):
+        val = getattr(args, key, None)
+        if not isinstance(val, str) or not val.strip():
+            errors.append(f"{field}: --{key.replace('_', '-')} needs a nonempty value")
+    if (
+        isinstance(getattr(args, "dataset", None), str)
+        and args.dataset.strip()
+        and not (root / args.dataset).is_file()
+    ):
         errors.append(f"{field}: evaluation dataset {args.dataset} is unavailable locally (runtime prerequisite)")
-    if (root / args.output_dir).resolve().is_relative_to(root):
+    if (
+        isinstance(getattr(args, "output_dir", None), str)
+        and args.output_dir.strip()
+        and (root / args.output_dir).resolve().is_relative_to(root)
+    ):
         errors.append(f"{field}: --output-dir must write outside the repository")
     if args.seeds is not None and (len(set(args.seeds)) < 3 or any(seed < 0 for seed in args.seeds)):
         errors.append(f"{field}: use at least three distinct nonnegative evaluation seeds")
-    for key in ("dataset", "controller_model", "vlm_model", "output_dir"):
-        if not getattr(args, key).strip():
-            errors.append(f"{field}: --{key.replace('_', '-')} needs a nonempty value")
     return errors
 
 
