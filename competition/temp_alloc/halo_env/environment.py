@@ -225,6 +225,14 @@ def _extract_choice_finish_reason(choice: dict[str, Any]) -> str | None:
     return reason if isinstance(reason, str) else None
 
 
+def build_target_vlm_prompt(target_description: str | None = None) -> str:
+    """Return frozen VLM integer-guess prompt, using ``target_description`` when supplied."""
+    desc = (target_description or "").strip()
+    if desc:
+        return f"Estimate the total number of {desc}. Return one positive integer and nothing else."
+    return VLM_GUESS_PROMPT
+
+
 def _build_vlm_payload(
     image_b64: str,
     model: str,
@@ -232,7 +240,9 @@ def _build_vlm_payload(
     seed: int,
     *,
     disable_thinking: bool = False,
+    prompt_text: str | None = None,
 ) -> dict[str, Any]:
+    vlm_prompt = prompt_text if prompt_text is not None else VLM_GUESS_PROMPT
     payload: dict[str, Any] = {
         "model": model,
         "messages": [
@@ -240,7 +250,7 @@ def _build_vlm_payload(
                 "role": "user",
                 "content": [
                     {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
-                    {"type": "text", "text": VLM_GUESS_PROMPT},
+                    {"type": "text", "text": vlm_prompt},
                 ],
             }
         ],
@@ -427,6 +437,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
             "scene_id": scene_id,
             "image_path": image_path,
             "fallback_count": fallback_value,
+            "target_description": str(ctx.get("target_description") or "").strip(),
             "guesses": [],
             "temperatures": [],
             "valid_flags": [],
@@ -487,6 +498,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
                 image_path=trajectory.info["image_path"],
                 temperature=parsed_action.temperature,
                 seed=vlm_seed,
+                prompt_text=build_target_vlm_prompt(trajectory.info.get("target_description")),
             )
         except VLMServerError as exc:
             reason = str(exc)
@@ -580,6 +592,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
         image_path: str,
         temperature: float,
         seed: int,
+        prompt_text: str | None = None,
     ) -> VLMResponse:
         image_b64 = await asyncio.to_thread(_read_png_base64, image_path)
         payload = _build_vlm_payload(
@@ -588,6 +601,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
             temperature=temperature,
             seed=seed,
             disable_thinking=self.vlm_disable_thinking,
+            prompt_text=prompt_text,
         )
         url = f"{self.vlm_base_url}/chat/completions"
         client = self._get_http_client()

@@ -297,6 +297,8 @@ async def _run_arm_over_seeds(
                 "seed": seed,
                 "split": split_name,
             }
+            if row.get("target_description"):
+                ctx["target_description"] = row["target_description"]
             episode_ids, steps = await env.reset_async([row["prompt"]], [ctx])
             eid = episode_ids[0]
             step = steps[0]
