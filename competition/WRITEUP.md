@@ -79,12 +79,14 @@ For trained evaluation, serve `checkpoint-80` with `--enable-lora --lora-modules
 
 ## Third-party materials
 
-- `Qwen/Qwen3-4B-Instruct-2507`
-- `Qwen/Qwen3-VL-30B-A3B-Instruct`
-- `google/gemma-4-26B-A4B-it`
-- `liuchang666/KubriCount`
-- Blender 4.3 `bpy`
-- Halo framework in `whitecircle/halo`
+- `Qwen/Qwen3-4B-Instruct-2507`, Hugging Face Hub revision `cdbee75f17c01a7cc42f958dc650907174af0554`
+- `Qwen/Qwen3-VL-30B-A3B-Instruct`, Hugging Face Hub revision `9c4b90e1e4ba969fd3b5378b57d966d725f1b86c`
+- `google/gemma-4-26B-A4B-it`, Hugging Face Hub revision `4d7ae4984b7db7de8f8457170b3f1a419ee76d52`
+- `liuchang666/KubriCount`, Hugging Face Hub revision `74c5b85bc3119dadb689c40c485187372a42ece9`, level-1 `train`, `testA`, and `testB` splits
+- `openai/gsm8k`, Hugging Face Hub revision `740312add88f781978c0658806c59bc2815b9866`, `main` config, `test` split
+- `cais/mmlu`, Hugging Face Hub revision `c30699e8356da336a370243923dbaf21066bb9fe`, `all` config, `test` split
+- Blender `4.3.0` (`bpy 4.3.0`, Cycles renderer)
+- White Circle Halo `1.3.0` in `whitecircle/halo` at commit `d18283633f241412d888c2d9a3c3858698be38bd`, images `halo:hopper-1.3.0` and `halo:vllm-0.32.0-1.3.0`, `vllm 0.32.0`, `peft 0.22.0`, and Transformers `5.24.1`
 
 ## Platforms used
 

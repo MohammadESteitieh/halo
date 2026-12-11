@@ -41,7 +41,9 @@ Run this inside Halo 1.3.0 with prepared `confirmatory.jsonl` and both vLLM serv
 - `Qwen/Qwen3-VL-30B-A3B-Instruct`
 - `google/gemma-4-26B-A4B-it`
 - `liuchang666/KubriCount`
-- Blender 4.3 `bpy`
+- `openai/gsm8k`
+- `cais/mmlu`
+- Blender 4.3.0 `bpy`
 
 ## Limits
 
