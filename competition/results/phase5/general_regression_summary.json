@@ -1,0 +1,223 @@
+{
+  "seed": 42,
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "models": [
+    "Qwen/Qwen3-4B-Instruct-2507",
+    "Qwen3-4B-orchestrator-ckpt80-lora",
+    "Qwen3-4B-orchestrator-step432-lora"
+  ],
+  "benchmarks": {
+    "gsm8k": {
+      "n_items": 1319,
+      "arms": {
+        "Qwen/Qwen3-4B-Instruct-2507": {
+          "model": "Qwen/Qwen3-4B-Instruct-2507",
+          "benchmark": "gsm8k",
+          "n_items": 1319,
+          "accuracy": 0.927976,
+          "n_correct": 1224,
+          "strict_format_rate": 0.962092,
+          "parsed_rate": 1.0,
+          "truncation_rate": 0.037908,
+          "http_error_count": 0,
+          "mean_completion_tokens": 278.23,
+          "elapsed_seconds": 129.84
+        },
+        "Qwen3-4B-orchestrator-ckpt80-lora": {
+          "model": "Qwen3-4B-orchestrator-ckpt80-lora",
+          "benchmark": "gsm8k",
+          "n_items": 1319,
+          "accuracy": 0.918878,
+          "n_correct": 1212,
+          "strict_format_rate": 0.958302,
+          "parsed_rate": 1.0,
+          "truncation_rate": 0.042456,
+          "http_error_count": 0,
+          "mean_completion_tokens": 278.16,
+          "elapsed_seconds": 195.95
+        },
+        "Qwen3-4B-orchestrator-step432-lora": {
+          "model": "Qwen3-4B-orchestrator-step432-lora",
+          "benchmark": "gsm8k",
+          "n_items": 1319,
+          "accuracy": 0.921152,
+          "n_correct": 1215,
+          "strict_format_rate": 0.958302,
+          "parsed_rate": 1.0,
+          "truncation_rate": 0.043215,
+          "http_error_count": 0,
+          "mean_completion_tokens": 279.66,
+          "elapsed_seconds": 197.4
+        }
+      },
+      "paired_contrasts": {
+        "Qwen3-4B-orchestrator-ckpt80-lora_vs_base": {
+          "n": 1319,
+          "acc_a": 0.918878,
+          "acc_b": 0.927976,
+          "diff_a_minus_b": -0.009098,
+          "ci95_bca": [
+            -0.016679,
+            -0.003033
+          ],
+          "a_only_wins": 6,
+          "b_only_wins": 18,
+          "both_correct": 1206,
+          "both_wrong": 89,
+          "mcnemar_exact_p": 0.022656
+        },
+        "Qwen3-4B-orchestrator-step432-lora_vs_base": {
+          "n": 1319,
+          "acc_a": 0.921152,
+          "acc_b": 0.927976,
+          "diff_a_minus_b": -0.006823,
+          "ci95_bca": [
+            -0.015163,
+            0.0
+          ],
+          "a_only_wins": 9,
+          "b_only_wins": 18,
+          "both_correct": 1206,
+          "both_wrong": 86,
+          "mcnemar_exact_p": 0.122078
+        },
+        "Qwen3-4B-orchestrator-ckpt80-lora_vs_Qwen3-4B-orchestrator-step432-lora": {
+          "n": 1319,
+          "acc_a": 0.918878,
+          "acc_b": 0.921152,
+          "diff_a_minus_b": -0.002274,
+          "ci95_bca": [
+            -0.009098,
+            0.004549
+          ],
+          "a_only_wins": 10,
+          "b_only_wins": 13,
+          "both_correct": 1202,
+          "both_wrong": 94,
+          "mcnemar_exact_p": 0.677639
+        }
+      },
+      "truncation_mechanism": {
+        "Qwen3-4B-orchestrator-ckpt80-lora_vs_base": {
+          "total_losses": 18,
+          "losses_from_max_tokens_768_cutoff": 14,
+          "total_wins": 6,
+          "wins_from_base_max_tokens_768_cutoff": 3,
+          "both_completed_n": 1257,
+          "both_completed_base_acc": 0.960223,
+          "both_completed_arm_acc": 0.959427,
+          "both_completed_diff": -0.000796
+        },
+        "Qwen3-4B-orchestrator-step432-lora_vs_base": {
+          "total_losses": 18,
+          "losses_from_max_tokens_768_cutoff": 15,
+          "total_wins": 9,
+          "wins_from_base_max_tokens_768_cutoff": 6,
+          "both_completed_n": 1254,
+          "both_completed_base_acc": 0.961722,
+          "both_completed_arm_acc": 0.960925,
+          "both_completed_diff": -0.000797
+        }
+      }
+    },
+    "mmlu_stratified": {
+      "n_items": 1140,
+      "arms": {
+        "Qwen/Qwen3-4B-Instruct-2507": {
+          "model": "Qwen/Qwen3-4B-Instruct-2507",
+          "benchmark": "mmlu",
+          "n_items": 1140,
+          "accuracy": 0.710526,
+          "n_correct": 810,
+          "strict_format_rate": 0.52193,
+          "parsed_rate": 0.948246,
+          "truncation_rate": 0.103509,
+          "http_error_count": 0,
+          "mean_completion_tokens": 5.57,
+          "elapsed_seconds": 9.03,
+          "n_subjects": 57,
+          "macro_subject_accuracy": 0.710526
+        },
+        "Qwen3-4B-orchestrator-ckpt80-lora": {
+          "model": "Qwen3-4B-orchestrator-ckpt80-lora",
+          "benchmark": "mmlu",
+          "n_items": 1140,
+          "accuracy": 0.709649,
+          "n_correct": 809,
+          "strict_format_rate": 0.494737,
+          "parsed_rate": 0.949123,
+          "truncation_rate": 0.10614,
+          "http_error_count": 0,
+          "mean_completion_tokens": 5.74,
+          "elapsed_seconds": 18.94,
+          "n_subjects": 57,
+          "macro_subject_accuracy": 0.709649
+        },
+        "Qwen3-4B-orchestrator-step432-lora": {
+          "model": "Qwen3-4B-orchestrator-step432-lora",
+          "benchmark": "mmlu",
+          "n_items": 1140,
+          "accuracy": 0.707018,
+          "n_correct": 806,
+          "strict_format_rate": 0.514912,
+          "parsed_rate": 0.949123,
+          "truncation_rate": 0.101754,
+          "http_error_count": 0,
+          "mean_completion_tokens": 5.56,
+          "elapsed_seconds": 18.22,
+          "n_subjects": 57,
+          "macro_subject_accuracy": 0.707018
+        }
+      },
+      "paired_contrasts": {
+        "Qwen3-4B-orchestrator-ckpt80-lora_vs_base": {
+          "n": 1140,
+          "acc_a": 0.709649,
+          "acc_b": 0.710526,
+          "diff_a_minus_b": -0.000877,
+          "ci95_bca": [
+            -0.007018,
+            0.004386
+          ],
+          "a_only_wins": 5,
+          "b_only_wins": 6,
+          "both_correct": 804,
+          "both_wrong": 325,
+          "mcnemar_exact_p": 1.0
+        },
+        "Qwen3-4B-orchestrator-step432-lora_vs_base": {
+          "n": 1140,
+          "acc_a": 0.707018,
+          "acc_b": 0.710526,
+          "diff_a_minus_b": -0.003509,
+          "ci95_bca": [
+            -0.011404,
+            0.003509
+          ],
+          "a_only_wins": 7,
+          "b_only_wins": 11,
+          "both_correct": 799,
+          "both_wrong": 323,
+          "mcnemar_exact_p": 0.480682
+        },
+        "Qwen3-4B-orchestrator-ckpt80-lora_vs_Qwen3-4B-orchestrator-step432-lora": {
+          "n": 1140,
+          "acc_a": 0.709649,
+          "acc_b": 0.707018,
+          "diff_a_minus_b": 0.002632,
+          "ci95_bca": [
+            -0.003509,
+            0.009649
+          ],
+          "a_only_wins": 9,
+          "b_only_wins": 6,
+          "both_correct": 800,
+          "both_wrong": 325,
+          "mcnemar_exact_p": 0.607239
+        }
+      }
+    }
+  },
+  "vertex_job_id": "586730405655216128",
+  "run_id": "run_20261210_reg_and_repro"
+}

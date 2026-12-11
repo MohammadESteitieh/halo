@@ -1,0 +1,79 @@
+{
+  "vertex_job_id": "586730405655216128",
+  "run_id": "run_20261210_reg_and_repro",
+  "timings": {
+    "wp1_server_startup_seconds": 328,
+    "dataset_build_seconds": 24,
+    "general_regression_seconds": 594,
+    "repro_base_seconds": 431,
+    "repro_ckpt80_seconds": 436,
+    "total_clean_repro_eval_seconds": 867,
+    "total_clean_repro_with_startup_seconds": 1219,
+    "repo_files_before": 7096,
+    "repo_files_after": 7096,
+    "repo_tree_untouched": true
+  },
+  "http_audit": {
+    "policy_vllm.log": {
+      "total_http": 10380,
+      "http_200": 10380,
+      "non_200": 0
+    },
+    "vlm_frozen.log": {
+      "total_http": 2403,
+      "http_200": 2403,
+      "non_200": 0
+    }
+  },
+  "gpu_peak_memory_mib": 76693,
+  "adapter_sha256_verified": [
+    "e6d721da620512efd76a2ba5ec54df2451872d701c800d89c01b0e2988ed27ff  /tmp/halo_wp1/ckpt80_dir/adapter_model.safetensors",
+    "87941b5e14befbb4ec72c610577d6e71f3303c09f6ff69303dd5bec87dec3e11  /tmp/halo_wp1/step432_dir/adapter_model.safetensors"
+  ],
+  "repro_base": {
+    "episodes": 300,
+    "n_scenes": 100,
+    "mean_sle": 0.042572,
+    "mae": 49.99,
+    "mean_calls": 4.0,
+    "mean_vlm_tokens": 340.8,
+    "fallback_rate_pct": 0.0,
+    "per_seed_sle": {
+      "0": 0.044439,
+      "1": 0.039711,
+      "2": 0.043565
+    }
+  },
+  "repro_ckpt80": {
+    "episodes": 300,
+    "n_scenes": 100,
+    "mean_sle": 0.037035,
+    "mae": 47.43,
+    "mean_calls": 4.0,
+    "mean_vlm_tokens": 342.4,
+    "fallback_rate_pct": 0.0,
+    "per_seed_sle": {
+      "0": 0.037246,
+      "1": 0.03703,
+      "2": 0.036828
+    }
+  },
+  "paired_ckpt80_vs_base": {
+    "n_scenes": 100,
+    "mean_diff_sle": -0.005537,
+    "pct_change": -13.01,
+    "ci95_bca": [
+      -0.012059,
+      -0.000553
+    ],
+    "wilcoxon_p": 0.502771
+  },
+  "comparison_with_original_stage_ce": {
+    "orig_base_sle": 0.039502,
+    "repro_base_sle": 0.042572,
+    "base_delta": 0.00307,
+    "orig_ckpt80_sle": 0.037355,
+    "repro_ckpt80_sle": 0.037035,
+    "ckpt80_delta": -0.00032
+  }
+}

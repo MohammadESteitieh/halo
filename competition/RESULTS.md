@@ -1,6 +1,6 @@
 # Experimental results
 
-Phase 3 sweeps ran on one NVIDIA H100 80GB HBM3 GPU running BF16 `vllm 0.32.0` inside `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`. Those seven stages totaled 15,940 real VLM calls. Phase 4 Halo Async-GRPO training and three-seed base versus trained evaluation ran in Vertex AI Spot job `7047944515583213568` under run ID `run_20261209_v5_a100_h100`. Phase 5 semantic tool orchestration, fixed 2-call `vol_cot -> verify_recount` out-of-sample tests, clean Stage 0 Phase 4 KubriCount rerun, and held-out evaluations for `checkpoint-80` and `step-432` ran in Vertex AI Spot jobs `3907422647306158080`, `1579932453164810240`, `8902468787920437248`, and `6807819972169957376`. Each training job paired one NVIDIA A100-SXM4-40GB trainer with one NVIDIA H100 80GB HBM3 dual-vLLM server.
+Phase 3 sweeps ran on one NVIDIA H100 80GB HBM3 GPU running BF16 `vllm 0.32.0` inside `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`. Those seven stages totaled 15,940 real VLM calls. Phase 4 Halo Async-GRPO training and three-seed base versus trained evaluation ran in Vertex AI Spot job `7047944515583213568` under run ID `run_20261209_v5_a100_h100`. Phase 5 semantic tool orchestration, clean Stage 0 Phase 4 KubriCount rerun, general capability regression checks, and clean-checkout confirmatory reproduction ran in Vertex AI Spot jobs `3907422647306158080`, `1579932453164810240`, `8902468787920437248`, `6807819972169957376`, and `586730405655216128`. Training jobs paired one NVIDIA A100-SXM4-40GB trainer with one NVIDIA H100 80GB HBM3 dual-vLLM server.
 
 ## Phase 3 summary
 
@@ -98,7 +98,7 @@ Volumetric CoT reduced global `Bias^2` share from `94.94%` at `T = 0.0` in direc
 
 ## Phase 5 semantic tool orchestrator and generative synthesizer
 
-Phase 5 replaced the 1-parameter temperature environment with `counting_orchestrator` in [orchestrator_env.py](temp_alloc/halo_env/orchestrator_env.py). In this 4D multi-turn Halo `AsyncEnvironmentBase`, `Qwen/Qwen3-4B-Instruct-2507` chooses among five validated v2 counting tools (`direct`, `volumetric_cot`, `packing_geometry_cot`, `grid_subcount`, `verify_recount`), sets per-turn sampling temperature up to `T_cap = 0.8`, decides when to stop within 5 VLM calls, and outputs a synthesized `final_count`. Training used 240 balanced scenes, 120 `halo_train` plus 120 `kubri_train`, verified with `zero_overlap = true` across 520 unique scenes and 520 unique SHA-256 hashes.
+Phase 5 replaced the 1-parameter temperature environment with `counting_orchestrator` in [orchestrator_env.py](temp_alloc/halo_env/orchestrator_env.py). In this 4D multi-turn Halo `AsyncEnvironmentBase`, `Qwen/Qwen3-4B-Instruct-2507` chooses among five validated v2 counting tools (`direct`, `volumetric_cot`, `packing_geometry_cot`, `grid_subcount`, `verify_recount`) and sets sampling temperature up to `T_cap = 0.8`. It also chooses when to stop within 5 VLM calls and outputs a synthesized `final_count`. Training used 240 balanced scenes, 120 `halo_train` plus 120 `kubri_train`. Strict checks confirmed `zero_overlap = true` across 520 unique scenes, 520 unique SHA-256 hashes, 330 unique Blender seeds, and 190 unique KubriCount source scenes. The audit also verified zero PNG metadata chunks and zero perceptual near-duplicates across all 45,600 train-versus-held-out pairs in [leakage_and_neardup_audit.json](results/phase5/leakage_and_neardup_audit.json).
 
 - Stage A ran 1,500 H100 calls on `orchestrator_dev_val`, 30 jars plus 20 KubriCount, with zero retries and 100% logprobs coverage. All five v2 tools passed the `85%` validity gate: `direct` `100%`, `volumetric_cot` `100%`, `packing_geometry_cot` `100%`, `verify_recount` `100%` versus `0.0%` for `v1` at 640 tokens, and `grid_subcount` `96%`. Setting `min_p = 0.05` worsened SLE by `+0.00395`, and `tile_zoom_4q` at 640 tokens scored `1.3375` SLE despite `90%` validity. Strategy switching lowered error correlation: `vol_cot_t0` versus `pack_v2_t0` had `r = +0.4685` on jars and `r = -0.2398` on KubriCount, and `vol_cot_t0` versus `grid_v2_t0` had `r = +0.3247` on jars and `r = +0.2857` on KubriCount.
 - Stage B fitted training-only scalar offsets strictly on `halo_train` plus `kubri_train`: `+0.154627` log10 or `1.4277x` on `jar_3d`, and `+0.013722` log10 or `1.0321x` on `kubri_2d`, saved in [train_scalar_debias_offsets.json](results/phase5/train_scalar_debias_offsets.json).
@@ -131,6 +131,18 @@ Phase 5 replaced the 1-parameter temperature environment with `counting_orchestr
 
 `checkpoint-80` improved over both `base_controller` and `5x_vol_cot_t07` across all three held-out splits while reducing VLM completion tokens by `20.0%` to `33.5%` relative to `5x_vol_cot_t07`. On `kubricount_transfer`, `checkpoint-80` removed all 10 premature 2-call false-agreement exits that scored `0.37585` SLE on `base_controller`. It ran a 5th `verify_recount` call on 54 scenes with higher Turn 1 to 4 disagreement, `log10_std` `0.1043` versus `0.0689` at Mann-Whitney U `p = 0.0006834` and relative spread `0.7544` versus `0.4380` at `p = 0.0003314`, reaching `0.01102` SLE on those scenes. Continuing RL to `step-432` lowered `ood_transfer` SLE to `0.023134` and leaked jar upward synthesis onto KubriCount at `fc/med = 1.1054` and `synth_delta = +0.012874`, regressing `+29.2%` versus `checkpoint-80` at Wilcoxon `p = 0.01134` and permutation `p = 0.0045`. Complete 11-arm tables, BCa CIs, Holm-Bonferroni p-values, and Q1 to Q7 checks live in [phase5/report.md](results/phase5/report.md) and [phase5/phase5_audit_summary.json](results/phase5/phase5_audit_summary.json).
 
+### General capability regression check and clean-checkout reproduction
+
+In Vertex AI job `586730405655216128` on 1x NVIDIA H100 80GB, we ran 7,377 greedy evaluations at `T = 0.0` with zero HTTP errors via [eval_general_regression.py](temp_alloc/halo_env/eval_general_regression.py). The suite covers all 1,319 GSM8K test problems at `max_tokens = 768` and 1,140 stratified MMLU items across all 57 subjects in [general_regression_summary.json](results/phase5/general_regression_summary.json).
+
+| Benchmark | Items | Base `Qwen3-4B` | `ckpt-80` LoRA | `step-432` LoRA | `ckpt-80` vs Base | McNemar exact p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stratified MMLU (57 subjects) | 1,140 | 71.05% (810) | 70.96% (809) | 70.70% (806) | -0.09 pp (`[-0.70, +0.44]`) | 1.0000 |
+| Full GSM8K test (`max_tokens=768`) | 1,319 | 92.80% (1,224) | 91.89% (1,212) | 92.12% (1,215) | -0.91 pp (`[-1.67, -0.30]`) | 0.0227 |
+| GSM8K non-truncated subset (`finish_reason=stop`) | 1,257 | 96.02% | 95.94% | 96.09% (`n=1254`) | -0.08 pp | N/A |
+
+On MMLU, `checkpoint-80` matched the base model at `p = 1.0000`. On GSM8K, 14 of 18 `checkpoint-80` losses hit the 768-token cutoff, raising truncation from `3.79%` to `4.25%`. On the 1,257 non-truncated GSM8K problems, accuracy matched base within `-0.08 pp`. In the same job, a clean checkout built the 520-scene dataset outside the repository in 24 seconds and ran `eval_orchestrator` across 3 seeds on `confirmatory`. Base finished in `7.2` minutes at SLE `0.042572` and `340.8` VLM tokens, and `checkpoint-80` finished in `7.3` minutes at SLE `0.037035` and `342.4` VLM tokens, a `-13.01%` shift with 95% BCa `[-0.012059, -0.000553]`. Both arms finished in `14.5` minutes, or `20.3` minutes with `5.5` minutes of dual-vLLM startup, leaving the checkout untouched with zero HTTP non-200 errors across `12,783` requests and `39,775` total across all Phase 5 and Stage 0 runs in [clean_repro_verification.json](results/phase5/clean_repro_verification.json).
+
 ## Figures
 
 - [pilot_allocations.png](results/phase3/report/pilot_allocations.png)
@@ -138,3 +150,6 @@ Phase 5 replaced the 1-parameter temperature environment with `counting_orchestr
 - [confirmatory_forest.png](results/phase3/report/confirmatory_forest.png)
 - [transfer_benchmarks.png](results/phase3/report/transfer_benchmarks.png)
 - [halo_controller.png](results/phase4/halo_controller.png)
+- [phase5_heldout_comparison.png](results/phase5/phase5_heldout_comparison.png)
+- [phase5_training_and_entropy.png](results/phase5/phase5_training_and_entropy.png)
+- [phase5_mechanism_audit.png](results/phase5/phase5_mechanism_audit.png)

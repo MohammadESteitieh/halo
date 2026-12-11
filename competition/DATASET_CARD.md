@@ -1,37 +1,43 @@
-# Halo temperature allocation 3D jar benchmark and KubriCount subset
+# Halo 3D jar and KubriCount 520-scene counting benchmark
 
 Built for the White Circle Halo Competition.
 
-This dataset backs our study of multi-turn temperature allocation for VLM object counting across synthetic 3D glass jars and out-of-distribution KubriCount transfer scenes.
+This dataset backs our study of temperature allocation and Halo Async-GRPO semantic tool orchestration for VLM object counting across 330 synthetic 3D glass jars and 190 KubriCount 2D scenes.
 
 ## Dataset summary and splits
 
-All scenes are disjoint across splits with zero shared seeds, geometries, or image hashes. Images are lossless 768x768 RGB PNGs with metadata stripped to prevent leakage.
+All 520 scenes are disjoint across nine splits with zero shared scene IDs, Blender seeds, KubriCount source scenes, or image SHA-256 hashes. Every image is a lossless 768x768 RGB PNG with text and EXIF chunks stripped.
 
-| Split | Source | Scenes | Purpose |
-| --- | --- | ---: | --- |
-| `preflight` | Blender 4.3 Cycles | 10 | Temperature ladder calibration and fallback constant check |
-| `dev_pilot` | Blender 4.3 Cycles | 30 | Exact combinatoric pilot replay over 126 multisets |
-| `dev_val` | Blender 4.3 Cycles | 30 | Surrogate validation, `b_hat` calibration, and candidate freezing |
-| `confirmatory` | Blender 4.3 Cycles | 100 | Preregistered confirmatory benchmark and 3-seed Halo eval |
-| `ood_transfer` | Blender 4.3 Cycles | 40 | Out-of-distribution jar shapes and material transfer split |
-| `halo_train` | Blender 4.3 Cycles | 120 | Async-GRPO controller training and validation split |
-| `kubricount_transfer` | `liuchang666/KubriCount` | 50 | Real-render transfer subset normalized to 768x768 RGB |
+| Split | Source | Domain | Scenes | Purpose |
+| --- | --- | --- | ---: | --- |
+| `preflight` | Blender 4.3 Cycles | `jar_3d` | 10 | Temperature ladder calibration and fallback constant check |
+| `dev_pilot` | Blender 4.3 Cycles | `jar_3d` | 30 | Combinatoric pilot replay over 126 multisets and CoT probe |
+| `dev_val` | Blender 4.3 Cycles | `jar_3d` | 30 | Phase 3 surrogate validation and Phase 5 Stage A tool validation |
+| `confirmatory` | Blender 4.3 Cycles | `jar_3d` | 100 | Held-out confirmatory benchmark for Phase 3, Phase 4, and Phase 5 |
+| `ood_transfer` | Blender 4.3 Cycles | `jar_3d` | 40 | Held-out out-of-distribution jar shapes and materials |
+| `halo_train` | Blender 4.3 Cycles | `jar_3d` | 120 | Phase 4 and Phase 5 Async-GRPO 3D jar training split |
+| `kubri_train` | `liuchang666/KubriCount` (`train`) | `kubri_2d` | 120 | Phase 5 Async-GRPO 2D KubriCount training split |
+| `kubri_dev_val` | `liuchang666/KubriCount` (`train`) | `kubri_2d` | 20 | Phase 5 Stage A 2D tool validation split |
+| `kubricount_transfer` | `liuchang666/KubriCount` (`testA`/`testB`) | `kubri_2d` | 50 | Held-out 2D transfer split with 25 `testA` and 25 `testB` scenes |
 
-## Verification ledger
+Phase 5 combines `halo_train` and `kubri_train` into 240 balanced training prompts in `orchestrator_train.jsonl`, and combines `dev_val` and `kubri_dev_val` into 50 Stage A validation prompts in `orchestrator_dev_val.jsonl`. All three held-out evaluation splits (`confirmatory`, `ood_transfer`, and `kubricount_transfer`, totaling 190 scenes) remain untouched during training, tool selection, and scalar offset fitting.
 
-Strict dataset validation passed via [verify_dataset.py](temp_alloc/renderer/verify_dataset.py) with `allow_partial=False`.
+## Verification and near-duplicate audit
 
-- Verified 330 of 330 benchmark jar PNGs and SHA-256 checksums across all six synthetic splits.
-- Verified 50 of 50 KubriCount PNGs and SHA-256 checksums in `kubricount_transfer`.
-- Confirmed zero PNG text or EXIF metadata leaks and zero cross-split duplicate hashes across all 384 packaged files.
-- Built Halo text-only JSONLs via [dataset_builder.py](temp_alloc/halo_env/dataset_builder.py) with `--strict-counts`, producing 120 `halo_train`, 30 `dev_val`, and 100 `confirmatory` rows with `fallback_count = 89.3868`.
+Strict file validation passed via [verify_dataset.py](temp_alloc/renderer/verify_dataset.py) with `allow_partial=False`, and cross-split overlap and perceptual near-duplicate checks passed via [audit_near_duplicates.py](temp_alloc/analysis/audit_near_duplicates.py) with full output recorded in [leakage_and_neardup_audit.json](results/phase5/leakage_and_neardup_audit.json).
+
+- Exact identity and metadata: 520 of 520 unique scene IDs, 520 of 520 unique on-disk SHA-256 checksums with zero manifest mismatches, 330 of 330 unique Blender RNG seeds, 190 of 190 unique KubriCount source scenes, zero PNG `tEXt`, `iTXt`, `zTXt`, or `eXIf` metadata chunks, and zero resolution or color-mode mismatches.
+- Upstream KubriCount split separation: all 120 `kubri_train` scenes and all 20 `kubri_dev_val` scenes draw strictly from upstream `train`, while all 50 `kubricount_transfer` scenes draw strictly from upstream `testA` (25) and `testB` (25).
+- Perceptual near-duplicate audit across all 45,600 train-versus-held-out pairs and 112,600 total cross-split pairs: zero full-frame 16x16 RGB cosine hits at `>= 0.99`, zero central-crop 32x32 RGB cosine hits at `>= 0.99`, and zero joint near-duplicates.
+- On `kubri_2d` train-versus-held-out (6,000 pairs), minimum 64-bit dHash Hamming distance is 13 bits, maximum full-frame RGB cosine is `0.791968`, and maximum center-crop cosine is `0.641597`.
+- On `jar_3d` train-versus-held-out (16,800 pairs), low-resolution full-frame dHash reflects the shared studio backdrop and jar silhouette (`min = 0`), while the jar interior crop `[256:640, 224:544]` stays below `0.815884` RGB cosine across every pair and every scene has an independent Blender seed and bean count.
+- Domain fallback priors fitted strictly on training data are `92.9785` for `jar_3d` (`halo_train`) and `41.0000` for `kubri_2d` (`kubri_train`) in Phase 5, and `89.3868` (`dev_pilot`) in Phase 3 and Phase 4.
 
 ## Generation and usage
 
-Regenerate jars with [render_jars.py](temp_alloc/renderer/render_jars.py), validate with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py), and emit Halo JSONL files with [dataset_builder.py](temp_alloc/halo_env/dataset_builder.py). Every synthetic split enforces analytical signed-distance-field containment inside six procedural jar geometries before rendering in Blender 4.3 Cycles.
+Regenerate synthetic jars with [render_jars.py](temp_alloc/renderer/render_jars.py), validate with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py), build Phase 4 JSONLs with [dataset_builder.py](temp_alloc/halo_env/dataset_builder.py), and build Phase 5 orchestrator JSONLs with [orchestrator_dataset.py](temp_alloc/halo_env/orchestrator_dataset.py). Every synthetic jar enforces analytical signed-distance-field containment inside six procedural jar geometries before rendering in Blender 4.3 Cycles. The 306.2 MiB `phase5_datasets.tar.gz` archive is staged on GCS pending Hugging Face publication approval.
 
 ## License and attribution
 
 - Synthetic jars are generated with Blender 4.3 `bpy` for the White Circle Halo Competition.
-- The 50 transfer scenes derive from `liuchang666/KubriCount` level-1 test renders.
+- The 190 2D scenes derive from `liuchang666/KubriCount` level-1 `train`, `testA`, and `testB` renders.
