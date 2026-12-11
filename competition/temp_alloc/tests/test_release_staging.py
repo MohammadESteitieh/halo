@@ -135,3 +135,140 @@ def test_prepare_trajectories_detects_and_redacts_secrets(tmp_path: Path) -> Non
         extracted = tar.extractfile("trajectories/session.jsonl").read().decode("utf-8")
         assert fake_hf not in extracted
         assert fake_gh not in extracted
+
+
+@pytest.mark.parametrize(
+    "key_type",
+    [
+        "PRIVATE KEY",
+        "RSA PRIVATE KEY",
+        "EC PRIVATE KEY",
+        "OPENSSH PRIVATE KEY",
+        "DSA PRIVATE KEY",
+        "ENCRYPTED PRIVATE KEY",
+    ],
+)
+@pytest.mark.parametrize("json_encoded", [False, True])
+def test_private_key_redaction_removes_payload_and_preserves_surrounding_text(
+    key_type: str, json_encoded: bool
+) -> None:
+    key = (
+        f"-----BEGIN {key_type}-----\nSYNTHETIC-PAYLOAD-LINE-ONE\nSYNTHETIC-PAYLOAD-LINE-TWO\n-----END {key_type}-----"
+    )
+    message = f"Safe prefix\n{key}\nSafe suffix"
+    sample = json.dumps({"message": message, "next": "safe"}) if json_encoded else message
+
+    unchanged, hits = scan_and_optionally_redact_text(sample)
+    redacted, redacted_hits = scan_and_optionally_redact_text(sample, redact=True)
+
+    assert unchanged == sample
+    assert redacted_hits == hits
+    assert [hit["rule"] for hit in hits] == ["private_key_block"]
+    assert "SYNTHETIC-PAYLOAD" not in redacted
+    assert "-----BEGIN" not in redacted
+    assert "-----END" not in redacted
+    expected_message = "Safe prefix\n[REDACTED_PRIVATE_KEY_BLOCK]\nSafe suffix"
+    if json_encoded:
+        assert json.loads(redacted) == {"message": expected_message, "next": "safe"}
+    else:
+        assert redacted == expected_message
+
+
+@pytest.mark.parametrize("json_encoded", [False, True])
+def test_private_key_redaction_removes_unterminated_payload(json_encoded: bool) -> None:
+    key = "-----BEGIN PRIVATE KEY-----\nSYNTHETIC-UNTERMINATED-PAYLOAD\nMORE-SYNTHETIC-PAYLOAD"
+    sample = json.dumps({"message": key}) if json_encoded else key
+
+    redacted, hits = scan_and_optionally_redact_text(sample, redact=True)
+
+    assert redacted.endswith("[REDACTED_PRIVATE_KEY_BLOCK]")
+    assert "SYNTHETIC" not in redacted
+    assert "-----BEGIN" not in redacted
+    assert [hit["rule"] for hit in hits] == ["private_key_block"]
+
+
+def test_redaction_reports_original_line_numbers_after_multiline_key() -> None:
+    fake_hf = "hf_" + "A" * 24
+    sample = "\n".join(
+        ["safe", "", "-----BEGIN PRIVATE KEY-----", "SYNTHETIC-PAYLOAD", "-----END PRIVATE KEY-----", "", fake_hf]
+    )
+
+    redacted, hits = scan_and_optionally_redact_text(sample, redact=True)
+
+    assert [(hit["rule"], hit["line"]) for hit in hits] == [("private_key_block", 3), ("hf_token", 7)]
+    assert "SYNTHETIC-PAYLOAD" not in redacted
+    assert fake_hf not in redacted
+
+
+def test_prepare_trajectories_refuses_rerun_without_changing_existing_package(tmp_path: Path) -> None:
+    first = tmp_path / "first.jsonl"
+    second = tmp_path / "second.jsonl"
+    first.write_text('{"message": "first session"}\n', encoding="utf-8")
+    second.write_text('{"message": "second session"}\n', encoding="utf-8")
+    out_dir = tmp_path / "package"
+    report = prepare_trajectories(inputs=[first, second], output_dir=out_dir, redact=True)
+    archive_path = Path(report["archive_path"])
+    original_archive = archive_path.read_bytes()
+    original_report = (out_dir / "trajectory_scan_report.json").read_bytes()
+    first.write_text('{"message": "changed session"}\n', encoding="utf-8")
+
+    with pytest.raises(FileExistsError, match="choose a new output directory"):
+        prepare_trajectories(inputs=[first], output_dir=out_dir, redact=True)
+
+    assert archive_path.read_bytes() == original_archive
+    assert (out_dir / "trajectory_scan_report.json").read_bytes() == original_report
+    assert (out_dir / "trajectories" / first.name).read_text(encoding="utf-8") == '{"message": "first session"}\n'
+    assert (out_dir / "trajectories" / second.name).read_bytes() == second.read_bytes()
+
+
+def test_prepare_trajectories_refuses_stale_unscanned_staging_files(tmp_path: Path) -> None:
+    source = tmp_path / "selected.jsonl"
+    source.write_text('{"message": "selected"}\n', encoding="utf-8")
+    out_dir = tmp_path / "package"
+    staged_dir = out_dir / "trajectories"
+    staged_dir.mkdir(parents=True)
+    stale = staged_dir / "unselected.jsonl"
+    stale.write_text('{"message": "unselected session"}\n', encoding="utf-8")
+
+    with pytest.raises(FileExistsError, match="choose a new output directory"):
+        prepare_trajectories(inputs=[source], output_dir=out_dir, redact=True)
+
+    assert stale.read_text(encoding="utf-8") == '{"message": "unselected session"}\n'
+    assert not (staged_dir / source.name).exists()
+    assert not (out_dir / "trajectories.tar.gz").exists()
+    assert not (out_dir / "trajectory_scan_report.json").exists()
+
+
+@pytest.mark.parametrize("second_name", ["session.jsonl", "SESSION.jsonl"])
+def test_prepare_trajectories_rejects_duplicate_names_before_writing(tmp_path: Path, second_name: str) -> None:
+    sources = [tmp_path / "first" / "session.jsonl", tmp_path / "second" / second_name]
+    for index, source in enumerate(sources):
+        source.parent.mkdir()
+        source.write_text(json.dumps({"session": index}) + "\n", encoding="utf-8")
+    out_dir = tmp_path / "package"
+
+    with pytest.raises(ValueError, match="Duplicate trajectory filename"):
+        prepare_trajectories(inputs=sources, output_dir=out_dir, redact=True)
+
+    assert not out_dir.exists()
+    assert [json.loads(source.read_text(encoding="utf-8")) for source in sources] == [{"session": 0}, {"session": 1}]
+
+
+def test_prepare_trajectories_rejects_missing_input_before_writing(tmp_path: Path) -> None:
+    source = tmp_path / "selected.jsonl"
+    source.write_text('{"message": "selected"}\n', encoding="utf-8")
+    out_dir = tmp_path / "package"
+
+    with pytest.raises(FileNotFoundError, match="Trajectory input file not found"):
+        prepare_trajectories(inputs=[source, tmp_path / "missing.jsonl"], output_dir=out_dir, redact=True)
+
+    assert not out_dir.exists()
+
+
+def test_prepare_trajectories_rejects_empty_inputs_before_writing(tmp_path: Path) -> None:
+    out_dir = tmp_path / "package"
+
+    with pytest.raises(ValueError, match="At least one trajectory input is required"):
+        prepare_trajectories(inputs=[], output_dir=out_dir, redact=True)
+
+    assert not out_dir.exists()
