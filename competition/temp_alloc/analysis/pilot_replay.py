@@ -170,9 +170,7 @@ def build_pilot_dataset(
 
     expected_cells = len(scene_ids) * len(resolved_grid)
     if len(by_cell) != expected_cells:
-        raise ValueError(
-            f"Incomplete pilot grid: expected {expected_cells} (scene, T) cells, found {len(by_cell)}."
-        )
+        raise ValueError(f"Incomplete pilot grid: expected {expected_cells} (scene, T) cells, found {len(by_cell)}.")
     draws_per_temp = len(next(iter(by_cell.values())))
     if draws_per_temp < 5:
         raise ValueError(f"Need at least 5 draws per temperature for 5-call replay, got {draws_per_temp}.")
@@ -293,9 +291,7 @@ def _score_oracle_and_dev_selected(
     """Compute exact analytical expectation for the 10-call oracle closest-guess baseline."""
     n_scenes, n_grid, draws_per_temp = dataset.draws.shape
     if draws_per_temp < 6:
-        raise ValueError(
-            f"oracle_closest_guess requires at least 6 draws per temperature, got {draws_per_temp}."
-        )
+        raise ValueError(f"oracle_closest_guess requires at least 6 draws per temperature, got {draws_per_temp}.")
     truth_log10 = np.log10(dataset.truths)
     fallback_log10 = math.log10(dataset.fallback_count)
 
@@ -351,8 +347,7 @@ def _score_oracle_and_dev_selected(
 
     total_selections = float(selection_totals.sum())
     selection_probs = {
-        float(temp): float(selection_totals[g_idx] / total_selections)
-        for g_idx, temp in enumerate(dataset.grid)
+        float(temp): float(selection_totals[g_idx] / total_selections) for g_idx, temp in enumerate(dataset.grid)
     }
     modal_g_idx = int(np.argmax(selection_totals))
     mean_sle = float(oracle_scene_sle.mean())

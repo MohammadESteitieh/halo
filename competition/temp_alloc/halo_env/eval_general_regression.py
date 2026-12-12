@@ -265,10 +265,7 @@ async def evaluate_benchmark_arm(
     sem = asyncio.Semaphore(concurrency)
     limits = httpx.Limits(max_connections=concurrency + 8, max_keepalive_connections=concurrency + 8)
     async with httpx.AsyncClient(timeout=timeout_s, limits=limits) as client:
-        tasks = [
-            _query_one(client, sem, base_url, model, item["prompt"], max_tokens=max_tokens)
-            for item in items
-        ]
+        tasks = [_query_one(client, sem, base_url, model, item["prompt"], max_tokens=max_tokens) for item in items]
         responses = await asyncio.gather(*tasks)
 
     rows: list[dict[str, Any]] = []

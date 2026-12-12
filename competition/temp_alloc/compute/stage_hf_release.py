@@ -76,9 +76,7 @@ def _copy_adapter_dir(
         shutil.copy2(src, dst)
         file_sha = sha256_file(dst)
         if name == "adapter_model.safetensors" and expected_sha256 and file_sha != expected_sha256:
-            raise ValueError(
-                f"SHA-256 mismatch for {src}: expected {expected_sha256}, got {file_sha}"
-            )
+            raise ValueError(f"SHA-256 mismatch for {src}: expected {expected_sha256}, got {file_sha}")
         staged[name] = {"bytes": dst.stat().st_size, "sha256": file_sha}
     if include_optional:
         for name in OPTIONAL_TOKENIZER_FILES:

@@ -729,14 +729,12 @@ def _format_query_observation(
     )
     if remaining_calls <= 0:
         return (
-            base
-            + "VLM query budget exhausted (0 queries left). You MUST finalize now: output ONLY "
+            base + "VLM query budget exhausted (0 queries left). You MUST finalize now: output ONLY "
             '{"action": "finalize", "final_count": <positive integer>}.'
         )
     strats = "|".join(VALID_STRATEGIES)
     return (
-        base
-        + f"Remaining queries={remaining_calls}. Output ONLY "
+        base + f"Remaining queries={remaining_calls}. Output ONLY "
         f'{{"action": "query", "strategy": "<{strats}>", "temperature": <float in [0.0, {t_cap:.1f}]>}} '
         'OR {"action": "finalize", "final_count": <positive integer>}.'
     )
@@ -781,7 +779,9 @@ class CountingOrchestratorEnvironment(AsyncEnvironmentBase):
         owner = type(self).__name__
         require_text(owner, vlm_base_url=vlm_base_url, vlm_model=vlm_model)
         require_finite(owner, gt=0, t_cap=t_cap, vlm_timeout=vlm_timeout, reward_scale=reward_scale)
-        require_finite(owner, ge=0, vlm_retry_backoff=vlm_retry_backoff, cot_min_p=cot_min_p, call_penalty=call_penalty)
+        require_finite(
+            owner, ge=0, vlm_retry_backoff=vlm_retry_backoff, cot_min_p=cot_min_p, call_penalty=call_penalty
+        )
         require_int(owner, ge=1, max_vlm_calls=max_vlm_calls)
         require_int(owner, ge=0, vlm_max_retries=vlm_max_retries)
         super().__init__(**kwargs)
@@ -945,7 +945,11 @@ class CountingOrchestratorEnvironment(AsyncEnvironmentBase):
                     )
                 )
                 return StepOutcome(
-                    trajectory=trajectory, reward=0.0, done=False, truncated=False, info={"early_finalize_refused": True}
+                    trajectory=trajectory,
+                    reward=0.0,
+                    done=False,
+                    truncated=False,
+                    info={"early_finalize_refused": True},
                 )
 
             trajectory.info["format_ok_turns"].append(parsed.format_ok and parsed.in_range)
@@ -1256,9 +1260,7 @@ class CountingOrchestratorEnvironment(AsyncEnvironmentBase):
         trajectory.info["outcome/finalized"] = 1.0 if finalized_cleanly else 0.0
         trajectory.info["outcome/unique_strategies"] = float(uniq_strats)
         trajectory.info["outcome/mean_temperature"] = float(statistics.fmean(temps)) if temps else 0.0
-        trajectory.info["outcome/early_finalize_refusals"] = float(
-            trajectory.info.get("early_finalize_refusals", 0)
-        )
+        trajectory.info["outcome/early_finalize_refusals"] = float(trajectory.info.get("early_finalize_refusals", 0))
 
         return EpisodeGrade(
             objective=objective,

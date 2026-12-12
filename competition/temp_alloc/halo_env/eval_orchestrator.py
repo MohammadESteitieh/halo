@@ -241,7 +241,9 @@ def fit_scalar_offsets_from_episodes(episodes: Sequence[Mapping[str, Any]]) -> d
     return {"offsets_log10": offsets, "fit_stats": stats_out}
 
 
-def paired_bca(a: Sequence[float], b: Sequence[float], *, n_resamples: int = 10_000, seed: int = 42) -> dict[str, float]:
+def paired_bca(
+    a: Sequence[float], b: Sequence[float], *, n_resamples: int = 10_000, seed: int = 42
+) -> dict[str, float]:
     arr_a = np.asarray(a, dtype=np.float64)
     arr_b = np.asarray(b, dtype=np.float64)
     if arr_a.shape != arr_b.shape or arr_a.ndim != 1 or arr_a.size == 0:
@@ -308,9 +310,7 @@ async def _post_vlm_with_retry(
     max_retries: int = 2,
     backoff: float = 0.5,
 ) -> tuple[dict[str, Any], float, int]:
-    return await _post_json_with_retry(
-        client, url, payload, label="VLM", max_retries=max_retries, backoff=backoff
-    )
+    return await _post_json_with_retry(client, url, payload, label="VLM", max_retries=max_retries, backoff=backoff)
 
 
 async def _run_raw_vlm_draw(
@@ -434,6 +434,7 @@ async def run_stage_a_ablation(
     draws_log: list[dict[str, Any]] = []
 
     async with httpx.AsyncClient(timeout=httpx.Timeout(vlm_timeout)) as client:
+
         async def _guarded(coro):
             async with sem:
                 return await coro
@@ -449,11 +450,39 @@ async def run_stage_a_ablation(
                 for min_p in (0.0, 0.05):
                     for d_idx in (1, 2, 3):
                         tag = f"a1_max{max_tok}_minp{int(round(min_p * 100)):02d}"
-                        specs.append((tag, row, "volumetric_cot", "full", None, max_tok, 0.7, min_p, d_idx, False, "volumetric_cot"))
+                        specs.append(
+                            (
+                                tag,
+                                row,
+                                "volumetric_cot",
+                                "full",
+                                None,
+                                max_tok,
+                                0.7,
+                                min_p,
+                                d_idx,
+                                False,
+                                "volumetric_cot",
+                            )
+                        )
 
             # Stage A2 Pass 1: original v1 vs fixed v2 at matched max_tokens=640 (+ direct at VLM_DIRECT_MAX_TOKENS=24)
             specs.append(("direct_t0", row, "direct", "full", None, 24, 0.0, 0.0, 1, False, "direct"))
-            specs.append(("vol_cot_t0", row, "volumetric_cot", "full", None, VLM_COT_MAX_TOKENS, 0.0, 0.0, 1, False, "volumetric_cot"))
+            specs.append(
+                (
+                    "vol_cot_t0",
+                    row,
+                    "volumetric_cot",
+                    "full",
+                    None,
+                    VLM_COT_MAX_TOKENS,
+                    0.0,
+                    0.0,
+                    1,
+                    False,
+                    "volumetric_cot",
+                )
+            )
 
             for T, mp in ((0.0, 0.0), (0.7, VLM_COT_MIN_P)):
                 t_lbl = "t0" if T == 0.0 else "t07"
@@ -461,21 +490,79 @@ async def run_stage_a_ablation(
                 v_p1, txt_p1, mt_p1, az_p1 = _build_v1_prompt_and_view(
                     strategy_v1="packing_geometry_cot_v1", domain=dom, target_description=desc
                 )
-                specs.append((f"pack_v1_{t_lbl}", row, "packing_geometry_cot_v1", v_p1, txt_p1, mt_p1, T, mp, 1, az_p1, "packing_geometry_cot"))
+                specs.append(
+                    (
+                        f"pack_v1_{t_lbl}",
+                        row,
+                        "packing_geometry_cot_v1",
+                        v_p1,
+                        txt_p1,
+                        mt_p1,
+                        T,
+                        mp,
+                        1,
+                        az_p1,
+                        "packing_geometry_cot",
+                    )
+                )
                 v_g1, txt_g1, mt_g1, az_g1 = _build_v1_prompt_and_view(
                     strategy_v1="grid_subcount_v1", domain=dom, target_description=desc
                 )
-                specs.append((f"grid_v1_{t_lbl}", row, "grid_subcount_v1", v_g1, txt_g1, mt_g1, T, mp, 1, az_g1, "grid_subcount"))
+                specs.append(
+                    (
+                        f"grid_v1_{t_lbl}",
+                        row,
+                        "grid_subcount_v1",
+                        v_g1,
+                        txt_g1,
+                        mt_g1,
+                        T,
+                        mp,
+                        1,
+                        az_g1,
+                        "grid_subcount",
+                    )
+                )
                 # v2 prompts (fixed orchestrator_env prompts, matched max_tokens=640)
-                specs.append((f"pack_v2_{t_lbl}", row, "packing_geometry_cot_v2", "full", None, VLM_COT_MAX_TOKENS, T, mp, 1, False, "packing_geometry_cot"))
-                specs.append((f"grid_v2_{t_lbl}", row, "grid_subcount_v2", "grid_2x2", None, VLM_COT_MAX_TOKENS, T, mp, 1, False, "grid_subcount"))
+                specs.append(
+                    (
+                        f"pack_v2_{t_lbl}",
+                        row,
+                        "packing_geometry_cot_v2",
+                        "full",
+                        None,
+                        VLM_COT_MAX_TOKENS,
+                        T,
+                        mp,
+                        1,
+                        False,
+                        "packing_geometry_cot",
+                    )
+                )
+                specs.append(
+                    (
+                        f"grid_v2_{t_lbl}",
+                        row,
+                        "grid_subcount_v2",
+                        "grid_2x2",
+                        None,
+                        VLM_COT_MAX_TOKENS,
+                        T,
+                        mp,
+                        1,
+                        False,
+                        "grid_subcount",
+                    )
+                )
 
             # tile_zoom_4q at MATCHED max_tokens=640 (eliminating Gate-0 384 cap confound!)
             for q in ("tile_q1", "tile_q2", "tile_q3", "tile_q4"):
                 v_tq, txt_tq, mt_tq, az_tq = _build_v1_prompt_and_view(
                     strategy_v1="tile_zoom_4q", domain=dom, target_description=desc, view=q
                 )
-                specs.append((f"tile4q_640_{q}", row, "tile_zoom_4q", v_tq, txt_tq, mt_tq, 0.0, 0.0, 1, az_tq, "tile_zoom_4q"))
+                specs.append(
+                    (f"tile4q_640_{q}", row, "tile_zoom_4q", v_tq, txt_tq, mt_tq, 0.0, 0.0, 1, az_tq, "tile_zoom_4q")
+                )
 
         async def _run_spec(sp):
             arm_tag, row, s_lbl, view, p_ovr, mt, T, mp, d_idx, az, p_strat = sp
@@ -515,9 +602,7 @@ async def run_stage_a_ablation(
         if phase1_ckpt.is_file():
             try:
                 cand_rows = [
-                    json.loads(ln)
-                    for ln in phase1_ckpt.read_text(encoding="utf-8").splitlines()
-                    if ln.strip()
+                    json.loads(ln) for ln in phase1_ckpt.read_text(encoding="utf-8").splitlines() if ln.strip()
                 ]
                 if len(cand_rows) == total_p1:
                     loaded_p1 = cand_rows
@@ -576,11 +661,7 @@ async def run_stage_a_ablation(
             sid = str(row["scene_id"])
             t_lbl = "t0" if T == 0.0 else "t04"
             arm_tag = f"verify_v2_{t_lbl}"
-            priors = [
-                c
-                for k in ("vol_cot_t0", "grid_v1_t0")
-                if (c := prior_by_tag.get((sid, k))) is not None
-            ]
+            priors = [c for k in ("vol_cot_t0", "grid_v1_t0") if (c := prior_by_tag.get((sid, k))) is not None]
             seed = compute_orchestrator_vlm_seed("stage_a", sid, arm_tag, "verify_recount", "full", T, 1)
             res = await _run_raw_vlm_draw(
                 client,
@@ -598,9 +679,7 @@ async def run_stage_a_ablation(
             res["strategy_label"] = "verify_recount_v2"
             return res
 
-        p2_specs = [("v1", r, T) for r in rows for T in (0.0, 0.4)] + [
-            ("v2", r, T) for r in rows for T in (0.0, 0.4)
-        ]
+        p2_specs = [("v1", r, T) for r in rows for T in (0.0, 0.4)] + [("v2", r, T) for r in rows for T in (0.0, 0.4)]
         total_p2 = len(p2_specs)
         done_p2 = 0
 
@@ -664,13 +743,25 @@ async def run_stage_a_ablation(
         ),
         "sle_main_effect_640_minus_384": 0.5
         * (
-            (a1_cells["max640_minp00"]["scene_sle_3draw_combined"] - a1_cells["max384_minp00"]["scene_sle_3draw_combined"])
-            + (a1_cells["max640_minp05"]["scene_sle_3draw_combined"] - a1_cells["max384_minp05"]["scene_sle_3draw_combined"])
+            (
+                a1_cells["max640_minp00"]["scene_sle_3draw_combined"]
+                - a1_cells["max384_minp00"]["scene_sle_3draw_combined"]
+            )
+            + (
+                a1_cells["max640_minp05"]["scene_sle_3draw_combined"]
+                - a1_cells["max384_minp05"]["scene_sle_3draw_combined"]
+            )
         ),
         "sle_main_effect_minp05_minus_00": 0.5
         * (
-            (a1_cells["max384_minp05"]["scene_sle_3draw_combined"] - a1_cells["max384_minp00"]["scene_sle_3draw_combined"])
-            + (a1_cells["max640_minp05"]["scene_sle_3draw_combined"] - a1_cells["max640_minp00"]["scene_sle_3draw_combined"])
+            (
+                a1_cells["max384_minp05"]["scene_sle_3draw_combined"]
+                - a1_cells["max384_minp00"]["scene_sle_3draw_combined"]
+            )
+            + (
+                a1_cells["max640_minp05"]["scene_sle_3draw_combined"]
+                - a1_cells["max640_minp00"]["scene_sle_3draw_combined"]
+            )
         ),
     }
 
@@ -753,8 +844,7 @@ async def run_stage_a_ablation(
         "verify_recount": [d for d in draws_log if d["arm_tag"] in ("verify_v2_t0", "verify_v2_t04")],
     }
     v2_validity = {
-        st: sum(1 for r in recs if r["valid"]) / len(recs) if recs else 0.0
-        for st, recs in sorted(v2_map.items())
+        st: sum(1 for r in recs if r["valid"]) / len(recs) if recs else 0.0 for st, recs in sorted(v2_map.items())
     }
     all_v2_ok = all(v >= 0.85 for v in v2_validity.values()) and set(VALID_STRATEGIES).issubset(v2_validity)
 
@@ -797,9 +887,7 @@ async def run_stage_a_ablation(
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "stage_a_draws.jsonl").write_text(
-        "".join(json.dumps(r) + "\n" for r in draws_log), encoding="utf-8"
-    )
+    (output_dir / "stage_a_draws.jsonl").write_text("".join(json.dumps(r) + "\n" for r in draws_log), encoding="utf-8")
     summary = {
         "n_scenes": len(rows),
         "total_calls": len(draws_log),
@@ -850,6 +938,7 @@ async def _run_static_baseline_episodes(
     total_eps = len(seeds) * len(rows)
     done_eps = 0
     async with httpx.AsyncClient(timeout=httpx.Timeout(vlm_timeout)) as client:
+
         async def _eval_one(seed: int, row: Mapping[str, Any]) -> dict[str, Any]:
             nonlocal done_eps
             sid = str(row["scene_id"])
@@ -911,7 +1000,9 @@ async def _run_static_baseline_episodes(
         return list(await asyncio.gather(*tasks))
 
 
-def _derive_3x_from_5x_episodes(episodes_5x: Sequence[Mapping[str, Any]], *, arm_name: str = "static_3x_vol_cot_t07") -> list[dict[str, Any]]:
+def _derive_3x_from_5x_episodes(
+    episodes_5x: Sequence[Mapping[str, Any]], *, arm_name: str = "static_3x_vol_cot_t07"
+) -> list[dict[str, Any]]:
     out = []
     for ep in episodes_5x:
         draws = list(ep["draws"])[:3]
@@ -1127,7 +1218,9 @@ def _summarize_episodes(episodes: Sequence[Mapping[str, Any]]) -> dict[str, Any]
         "format_ok_rate": (sum(1 for f in all_fmt if f) / len(all_fmt)) if all_fmt else 1.0,
         "finalized_rate": float(statistics.fmean(1.0 if e.get("finalized") else 0.0 for e in valid)),
         "mean_temperature": float(statistics.fmean(all_temps)) if all_temps else 0.0,
-        "mean_vlm_completion_tokens": float(statistics.fmean(float(e.get("vlm_completion_tokens") or 0.0) for e in valid)),
+        "mean_vlm_completion_tokens": float(
+            statistics.fmean(float(e.get("vlm_completion_tokens") or 0.0) for e in valid)
+        ),
         "mean_vlm_latency_ms": float(statistics.fmean(float(e.get("vlm_latency_ms") or 0.0) for e in valid)),
         "mean_controller_completion_tokens": float(
             statistics.fmean(float(e.get("controller_completion_tokens") or 0.0) for e in valid)
@@ -1145,10 +1238,7 @@ def _scene_means(episodes: Sequence[Mapping[str, Any]]) -> dict[str, tuple[float
             sid = str(ep["scene_id"])
             by_s[sid].append(float(ep["loss_log10_sq"]))
             toks_s[sid].append(float(ep.get("vlm_completion_tokens") or 0.0))
-    return {
-        sid: (float(statistics.fmean(by_s[sid])), float(statistics.fmean(toks_s[sid])))
-        for sid in by_s
-    }
+    return {sid: (float(statistics.fmean(by_s[sid])), float(statistics.fmean(toks_s[sid]))) for sid in by_s}
 
 
 def compute_contrasts(
@@ -1229,6 +1319,7 @@ async def evaluate_orchestrator(
         total_ctrl_eps = len(seeds) * len(rows)
         done_ctrl_eps = 0
         async with httpx.AsyncClient(timeout=httpx.Timeout(controller_timeout)) as ctrl_client:
+
             async def run_one(seed: int, row: Mapping[str, Any]) -> dict[str, Any]:
                 nonlocal done_ctrl_eps
                 async with sem:
@@ -1250,7 +1341,10 @@ async def evaluate_orchestrator(
                         for t_idx in range(1, max_turns + 1):
                             if step.done:
                                 break
-                            msgs = [m.to_dict(include_thinking=False) for m in env.observation_view(step.trajectory.messages)]
+                            msgs = [
+                                m.to_dict(include_thinking=False)
+                                for m in env.observation_view(step.trajectory.messages)
+                            ]
                             req_seed = _derive_controller_seed(seed, str(row["scene_id"]), t_idx)
                             reply = await _query_controller_turn(
                                 ctrl_client,
@@ -1275,7 +1369,13 @@ async def evaluate_orchestrator(
                         metrics = env.rollout_metrics(traj)
                         done_ctrl_eps += 1
                         if done_ctrl_eps % 100 == 0 or done_ctrl_eps == total_ctrl_eps:
-                            logger.info("Eval [%s/%s] progress: %d/%d episodes", split_name, arm_name, done_ctrl_eps, total_ctrl_eps)
+                            logger.info(
+                                "Eval [%s/%s] progress: %d/%d episodes",
+                                split_name,
+                                arm_name,
+                                done_ctrl_eps,
+                                total_ctrl_eps,
+                            )
                         return _episode_from_trajectory(
                             arm_name=arm_name,
                             seed=seed,
@@ -1365,10 +1465,7 @@ async def evaluate_orchestrator(
                 baselines_by_arm.setdefault(arm_k, []).append(ep)
 
     contrasts = compute_contrasts(controller_eps, baselines_by_arm, n_resamples=bca_resamples)
-    per_seed = {
-        str(sd): _summarize_episodes([e for e in controller_eps if e["seed"] == sd])
-        for sd in seeds
-    }
+    per_seed = {str(sd): _summarize_episodes([e for e in controller_eps if e["seed"] == sd]) for sd in seeds}
     overall = _summarize_episodes(controller_eps)
     baseline_summaries = {k: _summarize_episodes(v) for k, v in sorted(baselines_by_arm.items())}
 
@@ -1401,9 +1498,7 @@ async def evaluate_orchestrator(
                 for e in eps:
                     handle.write(json.dumps(e) + "\n")
 
-    (out_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     logger.info(
         "Eval [%s/%s] (%s): MSE=%.5f, MAE=%.2f, calls=%.2f, tok=%.1f, valid=%.1f%%, fmt=%.1f%%, strats=%s",
         split_name,

@@ -17,6 +17,11 @@ from typing import Any
 
 import httpx
 
+from competition.temp_alloc.halo_env.counting_task import (
+    VLM_GUESS_PROMPT,
+    build_controller_system_prompt,
+    require_counting_task,
+)
 from halo.config_validation import require_finite, require_int, require_text
 from halo.environments.environment_base import AsyncEnvironmentBase
 from halo.environments.episodes.episode_keys import (
@@ -36,10 +41,6 @@ logger = logging.getLogger(__name__)
 
 ENVIRONMENT_NAME = "temperature_allocation"
 
-VLM_GUESS_PROMPT = (
-    "Estimate the total number of jelly beans inside the jar, including beans hidden behind others. "
-    "Return one positive integer and nothing else."
-)
 VLM_MAX_TOKENS = 24
 VLM_TOP_P = 1.0
 VLM_TOP_K = -1
@@ -60,9 +61,7 @@ OUTCOME_METRIC_KEYS = (
 
 _RETRYABLE_STATUS_CODES = frozenset({408, 429, 500, 502, 503, 504})
 _ASCII_DIGITS_RE = re.compile(r"[0-9]+")
-_EMBEDDED_JSON_TEMP_RE = re.compile(
-    r'\{\s*"temperature"\s*:\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*\}'
-)
+_EMBEDDED_JSON_TEMP_RE = re.compile(r'\{\s*"temperature"\s*:\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*\}')
 _BARE_FLOAT_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
 
 
@@ -104,17 +103,6 @@ def normalize_v1_base_url(base_url: str) -> str:
     """Normalize an OpenAI-compatible server base URL so it ends with ``/v1``."""
     stripped = base_url.strip().rstrip("/")
     return stripped if stripped.endswith("/v1") else f"{stripped}/v1"
-
-
-def build_controller_system_prompt(t_cap: float, max_turns: int = 5) -> str:
-    """Return the system prompt instructing the text controller to output JSON temperatures."""
-    return (
-        f"You are an adaptive sampling-temperature controller for a frozen vision estimator counting jelly beans in a jar. "
-        f"You have a sequential budget of {max_turns} guesses per jar. At each turn, inspect the running guess history "
-        f"and remaining budget, then choose the next sampling temperature T in [0.0, {t_cap:.2f}]. "
-        f'Output ONLY a valid JSON object of the form {{"temperature": <float in [0.0, {t_cap:.2f}]>}} with no prose, '
-        f"no markdown fences, and no extra keys."
-    )
 
 
 def compute_vlm_seed(split: str, scene_id: str, arm_id: str, temperature: float, draw_idx: int) -> int:
@@ -192,9 +180,7 @@ def parse_vlm_guess(
     max_tokens: int = VLM_MAX_TOKENS,
 ) -> ParsedVLMGuess:
     """Strictly parse a VLM integer guess, rejecting truncations and non-ASCII-digit outputs."""
-    if finish_reason == FINISH_REASON_LENGTH or (
-        completion_tokens is not None and completion_tokens >= max_tokens
-    ):
+    if finish_reason == FINISH_REASON_LENGTH or (completion_tokens is not None and completion_tokens >= max_tokens):
         return ParsedVLMGuess(guess=None, valid=False, failure_reason="length_truncated")
     if finish_reason in ENGINE_CUT_FINISH_REASONS:
         return ParsedVLMGuess(guess=None, valid=False, failure_reason=f"finish_reason_{finish_reason}")
@@ -287,7 +273,7 @@ def _format_turn_observation(
     return (
         f"[Turn {turn_idx}/{max_turns}] chosen_T={temperature:.2f}, vlm_guess={guess_str}.\n"
         f"Running guesses so far: [{', '.join(history_parts)}].\n"
-        f"Remaining turns: {remaining}. Output ONLY {{\"temperature\": <float in [0.0, {t_cap:.2f}]>}} "
+        f'Remaining turns: {remaining}. Output ONLY {{"temperature": <float in [0.0, {t_cap:.2f}]>}} '
         f"for Turn {turn_idx + 1}."
     )
 
@@ -300,7 +286,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
     SHAPING_COMPONENTS = ("valid_frac", "format_ok", "invalid_temps")
 
     LENGTH_CUTOFF_NUDGE = (
-        'Your previous turn was cut off before outputting a temperature JSON, so no guess was drawn. '
+        "Your previous turn was cut off before outputting a temperature JSON, so no guess was drawn. "
         'Output ONLY {"temperature": <float>} now.'
     )
     LENGTH_CUTOFF_NUDGE_NO_REASONING = LENGTH_CUTOFF_NUDGE
@@ -309,7 +295,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
         'so no guess was drawn. Output ONLY {"temperature": <float>} now.'
     )
     EMPTY_TURN_NUDGE_NO_REASONING = (
-        'Your previous turn produced no visible temperature JSON, so no guess was drawn. '
+        "Your previous turn produced no visible temperature JSON, so no guess was drawn. "
         'Output ONLY {"temperature": <float>} now.'
     )
 
@@ -346,10 +332,9 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
         self.vlm_max_retries = int(vlm_max_retries)
         self.vlm_retry_backoff = float(vlm_retry_backoff)
         self.vlm_disable_thinking = bool(vlm_disable_thinking)
+        self._system_prompt_override = system_prompt
         self.system_prompt = (
-            system_prompt
-            if system_prompt is not None
-            else build_controller_system_prompt(self.t_cap, self.max_turns)
+            system_prompt if system_prompt is not None else build_controller_system_prompt(self.t_cap, self.max_turns)
         )
         # Keyed by event-loop id so concurrent episodes share a pool on the same loop and tolerate closed loops.
         self._clients_by_loop: dict[int, tuple[asyncio.AbstractEventLoop, httpx.AsyncClient]] = {}
@@ -432,12 +417,28 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
         fallback_value = float(fallback_count)
         require_finite(type(self).__name__, gt=0, fallback_count=fallback_value)
 
+        counting_task = require_counting_task(ctx.get("counting_task", "jelly_beans"))
+        if ctx.get("split") == "kubricount_transfer" and counting_task != "objects":
+            raise ValueError("KubriCount requires counting_task='objects'; rebuild the evaluation dataset")
+        target_description = str(ctx.get("target_description") or "").strip()
+        vlm_prompt = ctx.get("vlm_prompt")
+        if vlm_prompt is None and target_description:
+            vlm_prompt = build_target_vlm_prompt(target_description)
+        elif vlm_prompt is None and counting_task == "jelly_beans":
+            vlm_prompt = VLM_GUESS_PROMPT
+        require_text(type(self).__name__, vlm_prompt=vlm_prompt)
+        system_prompt = self._system_prompt_override
+        if system_prompt is None:
+            system_prompt = build_controller_system_prompt(self.t_cap, self.max_turns, counting_task=counting_task)
+
         scene_id = str(ctx.get("scene_id") or "")
         extra_info: dict[str, Any] = {
             "scene_id": scene_id,
             "image_path": image_path,
             "fallback_count": fallback_value,
-            "target_description": str(ctx.get("target_description") or "").strip(),
+            "target_description": target_description,
+            "counting_task": counting_task,
+            "vlm_prompt": vlm_prompt,
             "guesses": [],
             "temperatures": [],
             "valid_flags": [],
@@ -449,7 +450,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
             "turn_records": [],
             "_episode_nonce": uuid.uuid4().hex,
         }
-        return self._init_trajectory(prompt, ctx, system_prompt=self.system_prompt, extra_info=extra_info)
+        return self._init_trajectory(prompt, ctx, system_prompt=system_prompt, extra_info=extra_info)
 
     async def _reset_single_async(
         self, prompt: str | list[dict[str, str]], context: dict[str, Any] | None = None
@@ -498,7 +499,7 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
                 image_path=trajectory.info["image_path"],
                 temperature=parsed_action.temperature,
                 seed=vlm_seed,
-                prompt_text=build_target_vlm_prompt(trajectory.info.get("target_description")),
+                prompt_text=trajectory.info["vlm_prompt"],
             )
         except VLMServerError as exc:
             reason = str(exc)
@@ -660,7 +661,9 @@ class TemperatureAllocationEnvironment(AsyncEnvironmentBase):
         if truth_raw is None and context is not None:
             truth_raw = context.get(ANSWER_KEY)
         if truth_raw is None:
-            logger.warning("Episode for scene_id=%s has no %r; marking invalid", trajectory.info.get("scene_id"), ANSWER_KEY)
+            logger.warning(
+                "Episode for scene_id=%s has no %r; marking invalid", trajectory.info.get("scene_id"), ANSWER_KEY
+            )
             trajectory.info[EPISODE_INVALID_KEY] = True
             trajectory.info[EPISODE_INVALID_REASON_KEY] = f"missing or null {ANSWER_KEY!r} in episode context"
             return EpisodeGrade(

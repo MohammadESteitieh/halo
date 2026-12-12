@@ -159,7 +159,9 @@ def _make_png(path: Path, color: tuple[int, int, int] = (10, 100, 200), size: in
     return path, sha
 
 
-def _fake_logprobs_choice(tokens: list[tuple[str, float, list[float]]], text: str, finish: str = "stop") -> dict[str, Any]:
+def _fake_logprobs_choice(
+    tokens: list[tuple[str, float, list[float]]], text: str, finish: str = "stop"
+) -> dict[str, Any]:
     return {
         "message": {"content": text},
         "finish_reason": finish,
@@ -280,7 +282,12 @@ def test_orchestrator_registration_and_yaml_schema_validity() -> None:
 def test_action_parsing_prompts_views_and_deepconf_polarity(tmp_path: Path) -> None:
     """Action parser, all 5 prompts, PIL grid_2x2 cache, and DeepConf positive confidence polarity work cleanly."""
     q = parse_orchestrator_action('{"action": "query", "strategy": "grid_subcount", "temperature": 0.4}', t_cap=0.8)
-    assert q.format_ok is True and q.in_range is True and q.strategy == "grid_subcount" and q.temperature == pytest.approx(0.4)
+    assert (
+        q.format_ok is True
+        and q.in_range is True
+        and q.strategy == "grid_subcount"
+        and q.temperature == pytest.approx(0.4)
+    )
 
     q_oor = parse_orchestrator_action('{"action": "query", "strategy": "direct", "temperature": 1.4}', t_cap=0.8)
     assert q_oor.format_ok is True and q_oor.in_range is False and q_oor.temperature == pytest.approx(0.8)
@@ -309,16 +316,30 @@ def test_action_parsing_prompts_views_and_deepconf_polarity(tmp_path: Path) -> N
     assert b_full != b_grid
     assert get_view_image_base64(str(img_p), "grid_2x2") is b_grid
 
-    assert parse_vlm_response("FINAL_COUNT: 0", "stop", strategy="tile_zoom_4q", max_tokens=640, allow_zero=True).valid is True
-    assert parse_vlm_response("FINAL_COUNT: 0", "stop", strategy="volumetric_cot", max_tokens=640, allow_zero=False).valid is False
+    assert (
+        parse_vlm_response("FINAL_COUNT: 0", "stop", strategy="tile_zoom_4q", max_tokens=640, allow_zero=True).valid
+        is True
+    )
+    assert (
+        parse_vlm_response("FINAL_COUNT: 0", "stop", strategy="volumetric_cot", max_tokens=640, allow_zero=False).valid
+        is False
+    )
 
     # DeepConf polarity check: sharper token distribution must have HIGHER bottom10_conf and HIGHER answer_token_prob
     sharp_choice = _fake_logprobs_choice(
-        [("Count", -0.01, [-0.01, -12.0, -12.0]), ("FINAL_COUNT:", -0.01, [-0.01, -12.0, -12.0]), (" 42", -0.02, [-0.02, -12.0, -12.0])],
+        [
+            ("Count", -0.01, [-0.01, -12.0, -12.0]),
+            ("FINAL_COUNT:", -0.01, [-0.01, -12.0, -12.0]),
+            (" 42", -0.02, [-0.02, -12.0, -12.0]),
+        ],
         "Count\nFINAL_COUNT: 42",
     )
     uncertain_choice = _fake_logprobs_choice(
-        [("Count", -1.1, [-1.1, -1.2, -1.3]), ("FINAL_COUNT:", -1.1, [-1.1, -1.2, -1.3]), (" 42", -0.9, [-0.9, -1.1, -1.4])],
+        [
+            ("Count", -1.1, [-1.1, -1.2, -1.3]),
+            ("FINAL_COUNT:", -1.1, [-1.1, -1.2, -1.3]),
+            (" 42", -0.9, [-0.9, -1.1, -1.4]),
+        ],
         "Count\nFINAL_COUNT: 42",
     )
     sharp_m = extract_vlm_confidences(sharp_choice, parsed_count=42, valid=True)
@@ -328,7 +349,9 @@ def test_action_parsing_prompts_views_and_deepconf_polarity(tmp_path: Path) -> N
     assert sharp_m["answer_token_prob"] > unc_m["answer_token_prob"]
 
 
-def test_orchestrator_turn1_finalize_refusal_lifecycle_and_isolation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_orchestrator_turn1_finalize_refusal_lifecycle_and_isolation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Turn-1 finalize refuses without terminating; 2-query episode grades synthesized count; concurrent episodes stay isolated."""
     img1, _ = _make_png(tmp_path / "a.png", color=(200, 10, 10), size=64)
     img2, _ = _make_png(tmp_path / "b.png", color=(10, 200, 10), size=64)
@@ -344,7 +367,9 @@ def test_orchestrator_turn1_finalize_refusal_lifecycle_and_isolation(tmp_path: P
         ans = "100" if (b64_grid_a in url or "scene_a" in txt or "jelly" in txt) else "50"
         if b64_full_b in url:
             ans = "50"
-        choice = _fake_logprobs_choice([("Reason", -0.1, [-0.1, -8.0]), (f" {ans}", -0.05, [-0.05, -8.0])], f"Reason\nFINAL_COUNT: {ans}")
+        choice = _fake_logprobs_choice(
+            [("Reason", -0.1, [-0.1, -8.0]), (f" {ans}", -0.05, [-0.05, -8.0])], f"Reason\nFINAL_COUNT: {ans}"
+        )
         return httpx.Response(200, json={"choices": [choice], "usage": {"completion_tokens": 12}})
 
     transport = httpx.MockTransport(handler)
@@ -358,12 +383,27 @@ def test_orchestrator_turn1_finalize_refusal_lifecycle_and_isolation(tmp_path: P
         reward_scale=0.025,
     )
     try:
+
         async def run_both() -> tuple[Any, Any]:
             eids, _ = await env.reset_async(
                 ["Prompt A", "Prompt B"],
                 [
-                    {"scene_id": "a", "domain": "jar_3d", "target_description": "jelly beans", "image_path": str(img1), "fallback_count": 90.0, "answer": "100"},
-                    {"scene_id": "b", "domain": "kubri_2d", "target_description": "visible crabs", "image_path": str(img2), "fallback_count": 40.0, "answer": "50"},
+                    {
+                        "scene_id": "a",
+                        "domain": "jar_3d",
+                        "target_description": "jelly beans",
+                        "image_path": str(img1),
+                        "fallback_count": 90.0,
+                        "answer": "100",
+                    },
+                    {
+                        "scene_id": "b",
+                        "domain": "kubri_2d",
+                        "target_description": "visible crabs",
+                        "image_path": str(img2),
+                        "fallback_count": 40.0,
+                        "answer": "50",
+                    },
                 ],
             )
             # Episode A attempts premature finalize on Turn 1 -> refused!
@@ -458,7 +498,16 @@ def test_unbiased_kubri_selection_and_zero_leakage_dataset_builder(tmp_path: Pat
             "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"
         )
 
-    mk_rows(bench_dir, [("halo_train", 3, "jar_3d"), ("dev_val", 2, "jar_3d"), ("confirmatory", 2, "jar_3d"), ("ood_transfer", 2, "jar_3d"), ("dev_pilot", 2, "jar_3d")])
+    mk_rows(
+        bench_dir,
+        [
+            ("halo_train", 3, "jar_3d"),
+            ("dev_val", 2, "jar_3d"),
+            ("confirmatory", 2, "jar_3d"),
+            ("ood_transfer", 2, "jar_3d"),
+            ("dev_pilot", 2, "jar_3d"),
+        ],
+    )
     mk_rows(k_tr, [("kubri_train", 3, "kubri_2d")])
     mk_rows(k_va, [("kubri_dev_val", 2, "kubri_2d")])
     mk_rows(k_te, [("kubricount_transfer", 2, "kubri_2d")])
@@ -499,8 +548,24 @@ def test_eval_orchestrator_stage_a_offsets_and_phase4_compat(tmp_path: Path, mon
         "".join(
             json.dumps(r) + "\n"
             for r in (
-                {"scene_id": "j1", "domain": "jar_3d", "answer": "100", "image_path": str(img_j), "fallback_count": 90.0, "target_description": "jelly beans", "prompt": "P1"},
-                {"scene_id": "k1", "domain": "kubri_2d", "answer": "40", "image_path": str(img_k), "fallback_count": 35.0, "target_description": "visible cats", "prompt": "P2"},
+                {
+                    "scene_id": "j1",
+                    "domain": "jar_3d",
+                    "answer": "100",
+                    "image_path": str(img_j),
+                    "fallback_count": 90.0,
+                    "target_description": "jelly beans",
+                    "prompt": "P1",
+                },
+                {
+                    "scene_id": "k1",
+                    "domain": "kubri_2d",
+                    "answer": "40",
+                    "image_path": str(img_k),
+                    "fallback_count": 35.0,
+                    "target_description": "visible cats",
+                    "prompt": "P2",
+                },
             )
         )
     )
@@ -512,8 +577,18 @@ def test_eval_orchestrator_stage_a_offsets_and_phase4_compat(tmp_path: Path, mon
                 return httpx.Response(503, text="transient busy")
             body = json.loads(request.content.decode("utf-8"))
             n_msgs = len(body["messages"])
-            reply = '{"action": "query", "strategy": "volumetric_cot", "temperature": 0.0}' if n_msgs <= 2 else '{"action": "finalize", "final_count": 100}'
-            return httpx.Response(200, json={"choices": [{"message": {"content": reply}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 20, "completion_tokens": 10}})
+            reply = (
+                '{"action": "query", "strategy": "volumetric_cot", "temperature": 0.0}'
+                if n_msgs <= 2
+                else '{"action": "finalize", "final_count": 100}'
+            )
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"message": {"content": reply}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 20, "completion_tokens": 10},
+                },
+            )
         vlm_calls["n"] += 1
         body = json.loads(request.content.decode("utf-8"))
         txt = body["messages"][0]["content"][1]["text"]
@@ -543,7 +618,12 @@ def test_eval_orchestrator_stage_a_offsets_and_phase4_compat(tmp_path: Path, mon
         )
     )
     assert stage_a_out["all_5_v2_tools_valid_ge_85pct"] is True
-    assert set(stage_a_out["stage_a1_2x2_factorial"]["cells"]) == {"max384_minp00", "max384_minp05", "max640_minp00", "max640_minp05"}
+    assert set(stage_a_out["stage_a1_2x2_factorial"]["cells"]) == {
+        "max384_minp00",
+        "max384_minp05",
+        "max640_minp00",
+        "max640_minp05",
+    }
     assert stage_a_out["stage_a2_tile_zoom_4q_at_640"]["combined"]["all4_valid_scenes"] == 2
     assert set(stage_a_out["stage_a2_v2_minus_v1"]) == {"packing_geometry_cot", "grid_subcount", "verify_recount"}
     assert (tmp_path / "stage_a" / "stage_a_phase1_draws.jsonl").is_file()
@@ -563,7 +643,10 @@ def test_eval_orchestrator_stage_a_offsets_and_phase4_compat(tmp_path: Path, mon
     assert vlm_calls["n"] - calls_after_first == 8
 
     offsets = eval_orchestrator.fit_scalar_offsets_from_episodes(
-        [{"domain": "jar_3d", "agg_estimate": 50.0, "truth": 100.0}, {"domain": "kubri_2d", "agg_estimate": 40.0, "truth": 40.0}]
+        [
+            {"domain": "jar_3d", "agg_estimate": 50.0, "truth": 100.0},
+            {"domain": "kubri_2d", "agg_estimate": 40.0, "truth": 40.0},
+        ]
     )
     assert offsets["offsets_log10"]["jar_3d"] == pytest.approx(math.log10(2.0))
     off_p = tmp_path / "offsets.json"
@@ -592,8 +675,10 @@ def test_eval_orchestrator_stage_a_offsets_and_phase4_compat(tmp_path: Path, mon
 def test_load_baseline_losses_handles_multiline_jsonl_and_json_dict(tmp_path: Path) -> None:
     jsonl_p = tmp_path / "episodes.jsonl"
     jsonl_p.write_text(
-        json.dumps({"seed": 0, "scene_id": "s1", "loss_log10_sq": 0.04}) + "\n"
-        + json.dumps({"seed": 1, "scene_id": "s1", "loss_log10_sq": 0.09}) + "\n",
+        json.dumps({"seed": 0, "scene_id": "s1", "loss_log10_sq": 0.04})
+        + "\n"
+        + json.dumps({"seed": 1, "scene_id": "s1", "loss_log10_sq": 0.09})
+        + "\n",
         encoding="utf-8",
     )
     parsed = load_baseline_losses(jsonl_p)

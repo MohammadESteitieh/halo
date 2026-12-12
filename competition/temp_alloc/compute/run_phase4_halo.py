@@ -177,9 +177,7 @@ def validate_topology(
                 continue
             overlap = sorted(set_a & set_b)
             if overlap:
-                raise ValueError(
-                    f"Overlapping CUDA_VISIBLE_DEVICES between {role_a} and {role_b}: {overlap}"
-                )
+                raise ValueError(f"Overlapping CUDA_VISIBLE_DEVICES between {role_a} and {role_b}: {overlap}")
 
     return TopologyValidation(
         policy_endpoint=policy_ep,
@@ -239,6 +237,10 @@ def _write_transfer_eval_jsonl(
     if not split_rows:
         return None, 0
 
+    if split_name == "kubricount_transfer":
+        for row in split_rows:
+            if not isinstance(row.get("prompt"), str) or not row["prompt"].strip():
+                raise ValueError("KubriCount transfer requires each source manifest row's counting prompt")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as handle:
         for row in split_rows:
@@ -249,12 +251,24 @@ def _write_transfer_eval_jsonl(
             if raw_count is None or isinstance(raw_count, bool) or int(raw_count) < 1:
                 raise ValueError(f"Invalid true_count={raw_count!r} for {split_name} scene {scene_id!r}")
             record = {
-                "prompt": dataset_builder.format_controller_prompt(scene_id, max_turns=max_turns, t_cap=t_cap),
+                "prompt": dataset_builder.format_controller_prompt(
+                    scene_id,
+                    max_turns=max_turns,
+                    t_cap=t_cap,
+                    counting_task="objects" if split_name == "kubricount_transfer" else "jelly_beans",
+                ),
                 "answer": str(int(raw_count)),
                 "scene_id": scene_id,
                 "image_path": _resolve_transfer_image_path(dataset_root, str(row["image_path"])),
                 "fallback_count": float(fallback_count),
             }
+            if split_name == "kubricount_transfer":
+                record.update(
+                    counting_task="objects",
+                    vlm_prompt=row["prompt"],
+                    split=split_name,
+                    fallback_source="frozen_dev_pilot",
+                )
             handle.write(json.dumps(record) + "\n")
     return output_path, len(split_rows)
 
@@ -454,9 +468,7 @@ def build_launch_plan(
     train_display_env = {
         "CUDA_VISIBLE_DEVICES": ",".join(trainer_gpus),
     }
-    train_live_env = (
-        {"CUDA_VISIBLE_DEVICES": ",".join(topology.trainer_gpus)} if topology.trainer_gpus else {}
-    )
+    train_live_env = {"CUDA_VISIBLE_DEVICES": ",".join(topology.trainer_gpus)} if topology.trainer_gpus else {}
 
     eval_splits = ["confirmatory", "ood_transfer"]
     if kubricount_dir is not None:
@@ -566,9 +578,7 @@ def run_eval_split(
     run_subprocess(eval_argv)
     summary_path = eval_output_dir / "summary.json"
     if not summary_path.is_file():
-        raise FileNotFoundError(
-            f"eval_controller for split {split_name!r} did not produce {summary_path}"
-        )
+        raise FileNotFoundError(f"eval_controller for split {split_name!r} did not produce {summary_path}")
     return json.loads(summary_path.read_text(encoding="utf-8"))
 
 
@@ -879,9 +889,7 @@ def run_phase4(
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse CLI arguments for the Phase 4 Halo Async-GRPO launcher."""
-    parser = argparse.ArgumentParser(
-        description="Turnkey Phase 4 Halo Async-GRPO launcher and 3-seed evaluator."
-    )
+    parser = argparse.ArgumentParser(description="Turnkey Phase 4 Halo Async-GRPO launcher and 3-seed evaluator.")
     parser.add_argument("--benchmark-dir", type=Path, required=True, help="Path to rendered jar benchmark dir.")
     parser.add_argument("--kubricount-dir", type=Path, default=None, help="Optional KubriCount transfer dir.")
     parser.add_argument(

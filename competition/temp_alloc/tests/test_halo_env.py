@@ -375,7 +375,10 @@ def test_fallback_shaping_and_turn_recovery(tmp_path: Path, monkeypatch: pytest.
         call_idx["i"] += 1
         return httpx.Response(
             200,
-            json={"choices": [{"message": {"content": text}, "finish_reason": reason}], "usage": {"completion_tokens": 4}},
+            json={
+                "choices": [{"message": {"content": text}, "finish_reason": reason}],
+                "usage": {"completion_tokens": 4},
+            },
         )
 
     transport = httpx.MockTransport(handler)
@@ -389,6 +392,7 @@ def test_fallback_shaping_and_turn_recovery(tmp_path: Path, monkeypatch: pytest.
         reward_scale=0.08,
     )
     try:
+
         async def run() -> Any:
             eids, _ = await env.reset_async(
                 ["Turn 1"],
@@ -458,6 +462,7 @@ def test_vlm_outage_marks_episode_invalid_after_retries(tmp_path: Path, monkeypa
         vlm_retry_backoff=0.0,
     )
     try:
+
         async def run() -> Any:
             eids, _ = await env.reset_async(
                 ["Turn 1"],
@@ -480,7 +485,9 @@ def test_vlm_outage_marks_episode_invalid_after_retries(tmp_path: Path, monkeypa
             "reward/objective": 0.0,
         }
         grade = env._grade_episode(step.trajectory)
-        assert grade == EpisodeGrade(objective=0.0, shaping={"valid_frac": 0.0, "format_ok": 0.0, "invalid_temps": 0.0})
+        assert grade == EpisodeGrade(
+            objective=0.0, shaping={"valid_frac": 0.0, "format_ok": 0.0, "invalid_temps": 0.0}
+        )
     finally:
         env.close()
 
@@ -505,7 +512,10 @@ def test_concurrent_episodes_stay_isolated(tmp_path: Path, monkeypatch: pytest.M
             raise AssertionError("Unexpected image payload")
         return httpx.Response(
             200,
-            json={"choices": [{"message": {"content": guess}, "finish_reason": "stop"}], "usage": {"completion_tokens": 2}},
+            json={
+                "choices": [{"message": {"content": guess}, "finish_reason": "stop"}],
+                "usage": {"completion_tokens": 2},
+            },
         )
 
     transport = httpx.MockTransport(async_handler)
@@ -546,12 +556,48 @@ def test_concurrent_episodes_stay_isolated(tmp_path: Path, monkeypatch: pytest.M
 def test_dataset_builder_zero_overlap_and_image_exclusion(tmp_path: Path) -> None:
     """Dataset builder creates text-only JSONLs, rewrites image paths, and rejects split leakage."""
     manifest_rows = [
-        {"scene_id": "pilot_1", "split": "dev_pilot", "true_count": 40, "image_path": "/local/bench/p1.png", "image_sha256": "h_p1"},
-        {"scene_id": "pilot_2", "split": "dev_pilot", "true_count": 160, "image_path": "/local/bench/p2.png", "image_sha256": "h_p2"},
-        {"scene_id": "tr_1", "split": "halo_train", "true_count": 55, "image_path": "/local/bench/train/tr1.png", "image_sha256": "h_tr1"},
-        {"scene_id": "tr_2", "split": "halo_train", "true_count": 110, "image_path": "/local/bench/train/tr2.png", "image_sha256": "h_tr2"},
-        {"scene_id": "dv_1", "split": "dev_val", "true_count": 75, "image_path": "/local/bench/val/dv1.png", "image_sha256": "h_dv1"},
-        {"scene_id": "cf_1", "split": "confirmatory", "true_count": 210, "image_path": "/local/bench/conf/cf1.png", "image_sha256": "h_cf1"},
+        {
+            "scene_id": "pilot_1",
+            "split": "dev_pilot",
+            "true_count": 40,
+            "image_path": "/local/bench/p1.png",
+            "image_sha256": "h_p1",
+        },
+        {
+            "scene_id": "pilot_2",
+            "split": "dev_pilot",
+            "true_count": 160,
+            "image_path": "/local/bench/p2.png",
+            "image_sha256": "h_p2",
+        },
+        {
+            "scene_id": "tr_1",
+            "split": "halo_train",
+            "true_count": 55,
+            "image_path": "/local/bench/train/tr1.png",
+            "image_sha256": "h_tr1",
+        },
+        {
+            "scene_id": "tr_2",
+            "split": "halo_train",
+            "true_count": 110,
+            "image_path": "/local/bench/train/tr2.png",
+            "image_sha256": "h_tr2",
+        },
+        {
+            "scene_id": "dv_1",
+            "split": "dev_val",
+            "true_count": 75,
+            "image_path": "/local/bench/val/dv1.png",
+            "image_sha256": "h_dv1",
+        },
+        {
+            "scene_id": "cf_1",
+            "split": "confirmatory",
+            "true_count": 210,
+            "image_path": "/local/bench/conf/cf1.png",
+            "image_sha256": "h_cf1",
+        },
     ]
     manifest_path = tmp_path / "private_scene_manifest.jsonl"
     manifest_path.write_text("\n".join(json.dumps(r) for r in manifest_rows) + "\n", encoding="utf-8")
@@ -568,7 +614,9 @@ def test_dataset_builder_zero_overlap_and_image_exclusion(tmp_path: Path) -> Non
     assert summary.split_counts == {"halo_train": 2, "dev_val": 1, "confirmatory": 1}
 
     for split_name in ("halo_train", "dev_val", "confirmatory"):
-        rows = [json.loads(line) for line in (out_dir / f"{split_name}.jsonl").read_text(encoding="utf-8").splitlines()]
+        rows = [
+            json.loads(line) for line in (out_dir / f"{split_name}.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
         for row in rows:
             assert set(row) == {"prompt", "answer", "scene_id", "image_path", "fallback_count"}
             assert not (set(row) & dataset_builder.FORBIDDEN_IMAGE_COLUMNS)
@@ -577,13 +625,31 @@ def test_dataset_builder_zero_overlap_and_image_exclusion(tmp_path: Path) -> Non
             assert "max T=1.3" in row["prompt"]
 
     leak_scene_manifest = tmp_path / "leak_scene.jsonl"
-    leak_rows = [*manifest_rows, {"scene_id": "tr_1", "split": "confirmatory", "true_count": 99, "image_path": "/local/bench/x.png", "image_sha256": "h_x"}]
+    leak_rows = [
+        *manifest_rows,
+        {
+            "scene_id": "tr_1",
+            "split": "confirmatory",
+            "true_count": 99,
+            "image_path": "/local/bench/x.png",
+            "image_sha256": "h_x",
+        },
+    ]
     leak_scene_manifest.write_text("\n".join(json.dumps(r) for r in leak_rows) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="scene_id"):
         dataset_builder.build_halo_datasets(leak_scene_manifest, tmp_path / "out_leak1")
 
     leak_sha_manifest = tmp_path / "leak_sha.jsonl"
-    leak_sha_rows = [*manifest_rows, {"scene_id": "cf_2", "split": "confirmatory", "true_count": 99, "image_path": "/local/bench/x.png", "image_sha256": "h_tr1"}]
+    leak_sha_rows = [
+        *manifest_rows,
+        {
+            "scene_id": "cf_2",
+            "split": "confirmatory",
+            "true_count": 99,
+            "image_path": "/local/bench/x.png",
+            "image_sha256": "h_tr1",
+        },
+    ]
     leak_sha_manifest.write_text("\n".join(json.dumps(r) for r in leak_sha_rows) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="image_sha256"):
         dataset_builder.build_halo_datasets(leak_sha_manifest, tmp_path / "out_leak2")
@@ -750,9 +816,7 @@ def test_yaml_config_keys_and_env_kwargs_match_halo_schema() -> None:
 def test_verify_backend_and_missing_context_guards(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """verify_backend checks served VLM model id and reset/grade fail cleanly on missing context."""
     png_path = _make_dummy_png(tmp_path / "guard.png")
-    transport = httpx.MockTransport(
-        lambda _req: httpx.Response(200, json={"data": [{"id": "some-other-model"}]})
-    )
+    transport = httpx.MockTransport(lambda _req: httpx.Response(200, json={"data": [{"id": "some-other-model"}]}))
     monkeypatch.setattr(httpx, "get", lambda url, **kw: httpx.Client(transport=transport).get(url, **kw))
 
     env = TemperatureAllocationEnvironment(
@@ -787,7 +851,9 @@ def test_eval_controller_unproductive_turn_alignment(tmp_path: Path, monkeypatch
     img = _make_dummy_png(tmp_path / "u1.png")
     ds_path = tmp_path / "u.jsonl"
     ds_path.write_text(
-        json.dumps({"prompt": "T1", "answer": "100", "scene_id": "u1", "image_path": str(img), "fallback_count": 100.0})
+        json.dumps(
+            {"prompt": "T1", "answer": "100", "scene_id": "u1", "image_path": str(img), "fallback_count": 100.0}
+        )
         + "\n",
         encoding="utf-8",
     )
@@ -799,11 +865,17 @@ def test_eval_controller_unproductive_turn_alignment(tmp_path: Path, monkeypatch
             text = "" if ctrl_calls["n"] == 1 else '{"temperature": 0.5}'
             return httpx.Response(
                 200,
-                json={"choices": [{"message": {"content": text}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 10, "completion_tokens": 2}},
+                json={
+                    "choices": [{"message": {"content": text}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 2},
+                },
             )
         return httpx.Response(
             200,
-            json={"choices": [{"message": {"content": "100"}, "finish_reason": "stop"}], "usage": {"completion_tokens": 2}},
+            json={
+                "choices": [{"message": {"content": "100"}, "finish_reason": "stop"}],
+                "usage": {"completion_tokens": 2},
+            },
         )
 
     transport = httpx.MockTransport(handler)
@@ -836,8 +908,24 @@ def test_vlm_disable_thinking_and_eval_holm_p(tmp_path: Path, monkeypatch: pytes
     ds_path.write_text(
         "\n".join(
             [
-                json.dumps({"prompt": "T1", "answer": "100", "scene_id": "g1", "image_path": str(img), "fallback_count": 100.0}),
-                json.dumps({"prompt": "T1", "answer": "120", "scene_id": "g2", "image_path": str(img), "fallback_count": 100.0}),
+                json.dumps(
+                    {
+                        "prompt": "T1",
+                        "answer": "100",
+                        "scene_id": "g1",
+                        "image_path": str(img),
+                        "fallback_count": 100.0,
+                    }
+                ),
+                json.dumps(
+                    {
+                        "prompt": "T1",
+                        "answer": "120",
+                        "scene_id": "g2",
+                        "image_path": str(img),
+                        "fallback_count": 100.0,
+                    }
+                ),
             ]
         )
         + "\n",
@@ -850,12 +938,18 @@ def test_vlm_disable_thinking_and_eval_holm_p(tmp_path: Path, monkeypatch: pytes
         if request.url.host == "ctrl.local":
             return httpx.Response(
                 200,
-                json={"choices": [{"message": {"content": '{"temperature": 0.4}'}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}},
+                json={
+                    "choices": [{"message": {"content": '{"temperature": 0.4}'}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+                },
             )
         seen_vlm_payloads.append(body)
         return httpx.Response(
             200,
-            json={"choices": [{"message": {"content": "100"}, "finish_reason": "stop"}], "usage": {"completion_tokens": 2}},
+            json={
+                "choices": [{"message": {"content": "100"}, "finish_reason": "stop"}],
+                "usage": {"completion_tokens": 2},
+            },
         )
 
     transport = httpx.MockTransport(handler)
@@ -868,6 +962,7 @@ def test_vlm_disable_thinking_and_eval_holm_p(tmp_path: Path, monkeypatch: pytes
         vlm_disable_thinking=True,
     )
     try:
+
         async def _step_once() -> None:
             eids, _ = await env.reset_async(
                 ["T1"],
@@ -895,4 +990,3 @@ def test_vlm_disable_thinking_and_eval_holm_p(tmp_path: Path, monkeypatch: pytes
     )
     assert "holm_p" in summary["paired_contrasts"]["base_a"]["whole_scene_mean"]
     assert "holm_p" in summary["paired_contrasts"]["base_b"]["whole_scene_mean"]
-

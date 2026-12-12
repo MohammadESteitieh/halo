@@ -604,4 +604,3 @@ def test_bias_corrected_1d_preserves_fallback_on_invalid_scenes() -> None:
     assert bc.scene_estimates[valid_idx] == pytest.approx(100.0 * (10.0 ** (-b_hat)))
     assert bc.scene_estimates[fb_idx] == pytest.approx(fallback_count)
     assert bool(bc.scene_used_fallback[fb_idx]) is True
-

@@ -434,7 +434,9 @@ def plot_mechanism_audit(audit: dict, stage_a: dict, out_path: Path) -> None:
     ax2_r.set_ylim(0.97, 1.16)
     ax2_r.spines["top"].set_visible(False)
 
-    ax2.set_title("B. KubriCount Mechanism: Adaptive Verify vs Spillover\n(ckpt-80 Wins #1; step-432 Over-Amplifies +10.5%)")
+    ax2.set_title(
+        "B. KubriCount Mechanism: Adaptive Verify vs Spillover\n(ckpt-80 Wins #1; step-432 Over-Amplifies +10.5%)"
+    )
 
     h1, lb1 = ax2.get_legend_handles_labels()
     h2, lb2 = ax2_r.get_legend_handles_labels()

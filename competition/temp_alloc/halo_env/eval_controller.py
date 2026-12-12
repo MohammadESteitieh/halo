@@ -71,8 +71,8 @@ def load_eval_dataset(dataset_path: str | Path) -> list[dict[str, Any]]:
     return rows
 
 
-def load_baseline_losses(baseline_path: str | Path) -> dict[tuple[int | None, str], float]:
-    """Load precomputed baseline scene losses from JSON or JSONL into ``{(seed_or_none, scene_id): loss}``."""
+def _load_baseline_payload(baseline_path: str | Path) -> Any:
+    """Read either a JSON value or JSONL episode records."""
     path = Path(baseline_path)
     if not path.is_file():
         raise FileNotFoundError(f"Baseline file not found: {path}")
@@ -81,19 +81,94 @@ def load_baseline_losses(baseline_path: str | Path) -> dict[tuple[int | None, st
     if not text:
         raise ValueError(f"Baseline file {path} is empty")
 
-    losses: dict[tuple[int | None, str], float] = {}
-    records: list[dict[str, Any]]
     try:
-        payload = json.loads(text)
+        return json.loads(text)
     except json.JSONDecodeError:
-        records = [json.loads(line) for line in text.splitlines() if line.strip()]
-    else:
-        if isinstance(payload, dict) and "scene_id" not in payload:
-            for scene_id, val in payload.items():
-                losses[(None, str(scene_id))] = float(val)
-            return losses
-        records = [payload] if isinstance(payload, dict) else list(payload)
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def _validate_kubricount_records(
+    records: Any, *, expected_rows: Sequence[Mapping[str, Any]], expected_seeds: Sequence[int]
+) -> None:
+    """Require matched tasks and complete paired coverage for KubriCount comparisons."""
+    if not isinstance(records, list) or not records:
+        raise ValueError("KubriCount baselines require episode records with task metadata")
+    rows_by_scene = {str(row["scene_id"]): row for row in expected_rows}
+    if len(rows_by_scene) != len(expected_rows):
+        raise ValueError("KubriCount dataset contains duplicate scene IDs")
+    if not expected_seeds or any(type(seed) is not int for seed in expected_seeds):
+        raise ValueError("KubriCount requires integer evaluation seeds")
+    if len(set(expected_seeds)) != len(expected_seeds):
+        raise ValueError("KubriCount evaluation seeds must be unique")
+    expected_pairs = {(seed, scene_id) for seed in expected_seeds for scene_id in rows_by_scene}
+    seen = set()
     for rec in records:
+        if not isinstance(rec, dict):
+            raise ValueError("KubriCount baseline episode records must be JSON objects")
+        if rec.get("arm") != "controller" or rec.get("episode_invalid") is not False:
+            raise ValueError("KubriCount comparisons require valid controller episodes only")
+        loss = rec.get("loss_log10_sq")
+        if isinstance(loss, bool) or not isinstance(loss, (int, float)) or not math.isfinite(loss) or loss < 0:
+            raise ValueError("KubriCount comparisons require a finite nonnegative loss for every episode")
+        seed, scene_id = rec.get("seed"), rec.get("scene_id")
+        if type(seed) is not int or not isinstance(scene_id, str):
+            raise ValueError("KubriCount episode records require integer seed and scene_id metadata")
+        pair = (seed, scene_id)
+        if pair not in expected_pairs or pair in seen:
+            raise ValueError("KubriCount episode coverage must match dataset scenes and requested seeds exactly")
+        seen.add(pair)
+        row = rows_by_scene[scene_id]
+        expected_metadata = {
+            "counting_task": "objects",
+            "vlm_prompt": row["vlm_prompt"],
+            "fallback_count": float(row["fallback_count"]),
+            "fallback_source": row.get("fallback_source"),
+            "truth": float(row["answer"]),
+        }
+        if not isinstance(row.get("fallback_source"), str) or not row["fallback_source"].strip():
+            raise ValueError("KubriCount dataset requires fallback_source metadata; rebuild the dataset")
+        for key, expected in expected_metadata.items():
+            if key not in rec or isinstance(rec[key], bool) or rec[key] != expected:
+                raise ValueError(f"KubriCount episode {scene_id!r} has mismatched {key} metadata")
+    if seen != expected_pairs:
+        raise ValueError("KubriCount episode coverage must match dataset scenes and requested seeds exactly")
+
+
+def load_baseline_losses(
+    baseline_path: str | Path,
+    *,
+    expected_rows: Sequence[Mapping[str, Any]] | None = None,
+    expected_seeds: Sequence[int] | None = None,
+) -> dict[tuple[int | None, str], float]:
+    """Load scene losses, optionally requiring complete, matched KubriCount episodes."""
+    payload = _load_baseline_payload(baseline_path)
+    if expected_rows is not None or expected_seeds is not None:
+        if expected_rows is None or expected_seeds is None:
+            raise ValueError("KubriCount validation requires both expected_rows and expected_seeds")
+        records = [payload] if isinstance(payload, dict) and "scene_id" in payload else payload
+        _validate_kubricount_records(records, expected_rows=expected_rows, expected_seeds=expected_seeds)
+    losses: dict[tuple[int | None, str], float] = {}
+    if isinstance(payload, dict):
+        if "scene_id" in payload:
+            records = [payload]
+        else:
+            for scene_id, val in payload.items():
+                loss = float(val)
+                if not math.isfinite(loss) or loss < 0:
+                    raise ValueError(f"Invalid baseline loss for scene {scene_id!r}: {loss!r}")
+                losses[(None, str(scene_id))] = loss
+            return losses
+    elif isinstance(payload, list):
+        records = payload
+    else:
+        raise ValueError("Baseline must contain episode records or a scene-to-loss mapping")
+    for rec in records:
+        if not isinstance(rec, dict):
+            raise ValueError("Baseline episode records must be JSON objects")
+        if rec.get("episode_invalid") or rec.get("arm", "controller") != "controller":
+            raise ValueError("Baseline file must contain valid controller episodes only")
+        if not isinstance(rec.get("scene_id"), str) or not rec["scene_id"].strip():
+            raise ValueError("Baseline episode records require a nonempty scene_id")
         scene_id = str(rec["scene_id"])
         seed = int(rec["seed"]) if rec.get("seed") is not None else None
         if "loss_log10_sq" in rec and rec["loss_log10_sq"] is not None:
@@ -104,6 +179,10 @@ def load_baseline_losses(baseline_path: str | Path) -> dict[tuple[int | None, st
             agg = float(rec["agg_estimate"])
             truth = float(rec["truth"] if "truth" in rec else rec["true_count"])
             loss = (math.log10(agg / truth)) ** 2
+        if not math.isfinite(loss) or loss < 0:
+            raise ValueError(f"Invalid baseline loss for scene {scene_id!r}: {loss!r}")
+        if (seed, scene_id) in losses:
+            raise ValueError(f"Duplicate baseline episode for seed={seed}, scene_id={scene_id!r}")
         losses[(seed, scene_id)] = loss
     return losses
 
@@ -122,9 +201,7 @@ def parse_static_baselines(specs: Sequence[str] | None, *, max_turns: int = 5) -
         if len(temps) == 1:
             temps = temps * max_turns
         if len(temps) != max_turns:
-            raise ValueError(
-                f"Static baseline {name!r} must provide 1 or {max_turns} temperatures, got {len(temps)}"
-            )
+            raise ValueError(f"Static baseline {name!r} must provide 1 or {max_turns} temperatures, got {len(temps)}")
         parsed[name] = temps
     return parsed
 
@@ -254,6 +331,9 @@ def _build_episode_record(
         "scene_id": str(row["scene_id"]),
         "truth": float(row["answer"]),
         "fallback_count": float(row["fallback_count"]),
+        "fallback_source": row.get("fallback_source"),
+        "counting_task": info.get("counting_task", "jelly_beans"),
+        "vlm_prompt": info.get("vlm_prompt"),
         "episode_invalid": traj.episode_invalid,
         "invalid_reason": info.get(EPISODE_INVALID_REASON_KEY),
         "truncated": traj.truncated,
@@ -303,6 +383,9 @@ async def _run_arm_over_seeds(
             }
             if row.get("target_description"):
                 ctx["target_description"] = row["target_description"]
+            for key in ("counting_task", "vlm_prompt"):
+                if key in row:
+                    ctx[key] = row[key]
             episode_ids, steps = await env.reset_async([row["prompt"]], [ctx])
             eid = episode_ids[0]
             step = steps[0]
@@ -364,7 +447,9 @@ def _summarize_episodes(episodes: Sequence[Mapping[str, Any]]) -> dict[str, Any]
         "mse_log10": mse_log10,
         "rmse_log10": math.sqrt(mse_log10),
         "mae_beans": mae_beans,
-        "mean_objective": float(statistics.fmean(float(ep["objective"]) for ep in valid_eps if ep["objective"] is not None)),
+        "mean_objective": float(
+            statistics.fmean(float(ep["objective"]) for ep in valid_eps if ep["objective"] is not None)
+        ),
         "mean_total_reward": float(statistics.fmean(float(ep["total_reward"]) for ep in valid_eps)),
         "fallback_rate": float(statistics.fmean(1.0 if ep["used_fallback"] else 0.0 for ep in valid_eps)),
         "valid_vlm_rate": float(sum(1 for f in all_valid_flags if f) / max(1, len(all_valid_flags))),
@@ -372,8 +457,12 @@ def _summarize_episodes(episodes: Sequence[Mapping[str, Any]]) -> dict[str, Any]
         "invalid_temp_rate": float(sum(1 for f in all_invalid_temp_flags if f) / max(1, len(all_invalid_temp_flags))),
         "mean_temperature": float(statistics.fmean(all_temps)) if all_temps else math.nan,
         "std_temperature": float(statistics.pstdev(all_temps)) if len(all_temps) >= 2 else 0.0,
-        "mean_controller_completion_tokens": float(statistics.fmean(float(ep["controller_completion_tokens"]) for ep in valid_eps)),
-        "mean_controller_prompt_tokens": float(statistics.fmean(float(ep["controller_prompt_tokens"]) for ep in valid_eps)),
+        "mean_controller_completion_tokens": float(
+            statistics.fmean(float(ep["controller_completion_tokens"]) for ep in valid_eps)
+        ),
+        "mean_controller_prompt_tokens": float(
+            statistics.fmean(float(ep["controller_prompt_tokens"]) for ep in valid_eps)
+        ),
         "mean_controller_latency_ms": float(statistics.fmean(float(ep["controller_latency_ms"]) for ep in valid_eps)),
         "mean_vlm_completion_tokens": float(statistics.fmean(float(ep["vlm_completion_tokens"]) for ep in valid_eps)),
         "mean_vlm_latency_ms": float(statistics.fmean(float(ep["vlm_latency_ms"]) for ep in valid_eps)),
@@ -476,6 +565,25 @@ async def evaluate_controller(
 ) -> dict[str, Any]:
     """Run 3-seed async evaluation of a served controller vs optional static baselines."""
     rows = load_eval_dataset(dataset_path)
+    for row in rows:
+        if row.get("split", split_name) != split_name:
+            raise ValueError(f"Dataset split does not match --split-name {split_name!r}")
+        if split_name == "kubricount_transfer" and (
+            row.get("counting_task") != "objects"
+            or not isinstance(row.get("vlm_prompt"), str)
+            or not row["vlm_prompt"].strip()
+        ):
+            raise ValueError(
+                "KubriCount requires counting_task='objects' and vlm_prompt; rebuild the evaluation dataset"
+            )
+    external_baselines = {
+        name: load_baseline_losses(
+            path,
+            expected_rows=rows if split_name == "kubricount_transfer" else None,
+            expected_seeds=seeds if split_name == "kubricount_transfer" else None,
+        )
+        for name, path in (baseline_files or {}).items()
+    }
     controller_v1 = normalize_v1_base_url(controller_url)
 
     env = TemperatureAllocationEnvironment(
@@ -487,10 +595,15 @@ async def evaluate_controller(
         max_turns=max_turns,
     )
     out_dir = Path(output_dir)
+    if any((out_dir / name).exists() for name in ("episodes.jsonl", "summary.json")):
+        raise FileExistsError(
+            f"Evaluation outputs already exist in {out_dir}; use a new directory to preserve prior results"
+        )
     out_dir.mkdir(parents=True, exist_ok=True)
 
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(controller_timeout)) as ctrl_client:
+
             async def controller_policy(
                 traj: Trajectory, row: Mapping[str, Any], seed: int, turn_idx: int
             ) -> dict[str, Any]:
@@ -555,9 +668,17 @@ async def evaluate_controller(
     finally:
         env.close()
 
-    external_baselines = {
-        name: load_baseline_losses(path) for name, path in (baseline_files or {}).items()
-    }
+    episodes_path = out_dir / "episodes.jsonl"
+    with episodes_path.open("w", encoding="utf-8") as handle:
+        for ep in controller_episodes:
+            handle.write(json.dumps(ep) + "\n")
+        for eps in static_arm_episodes.values():
+            for ep in eps:
+                handle.write(json.dumps(ep) + "\n")
+
+    if split_name == "kubricount_transfer" and external_baselines:
+        _validate_kubricount_records(controller_episodes, expected_rows=rows, expected_seeds=seeds)
+
     contrasts = _compare_against_baselines(
         controller_episodes,
         static_arm_episodes=static_arm_episodes,
@@ -566,8 +687,7 @@ async def evaluate_controller(
     )
 
     per_seed_summary = {
-        str(seed): _summarize_episodes([ep for ep in controller_episodes if ep["seed"] == seed])
-        for seed in seeds
+        str(seed): _summarize_episodes([ep for ep in controller_episodes if ep["seed"] == seed]) for seed in seeds
     }
     overall_summary = _summarize_episodes(controller_episodes)
     static_summaries = {name: _summarize_episodes(eps) for name, eps in static_arm_episodes.items()}
@@ -585,14 +705,6 @@ async def evaluate_controller(
         "static_baselines": static_summaries,
         "paired_contrasts": contrasts,
     }
-
-    episodes_path = out_dir / "episodes.jsonl"
-    with episodes_path.open("w", encoding="utf-8") as handle:
-        for ep in controller_episodes:
-            handle.write(json.dumps(ep) + "\n")
-        for eps in static_arm_episodes.values():
-            for ep in eps:
-                handle.write(json.dumps(ep) + "\n")
 
     summary_path = out_dir / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

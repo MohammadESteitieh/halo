@@ -270,9 +270,7 @@ def _simulate_and_settle_beans(
     ]
     for mesh in bean_templates:
         mesh.materials.append(materials[0])
-    template_local_verts = [
-        np.array([v.co[:] for v in mesh.vertices], dtype=np.float64) for mesh in bean_templates
-    ]
+    template_local_verts = [np.array([v.co[:] for v in mesh.vertices], dtype=np.float64) for mesh in bean_templates]
 
     beans: list[tuple[bpy.types.Object, np.ndarray]] = []
     for idx, (loc, rot, s_jitter) in enumerate(placements):

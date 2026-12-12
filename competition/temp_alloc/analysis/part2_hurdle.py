@@ -160,9 +160,7 @@ def build_hurdle_rows(
             raise ValueError(f"Invalid true_count for scene {sid!r}: {true_count!r}")
         vis = float(meta["visible_fraction"])
         occ = meta.get("occlusion_regime")
-        regime: OcclusionRegime = (
-            occ if occ in OCCLUSION_REGIMES else classify_occlusion_regime(vis)
-        )
+        regime: OcclusionRegime = occ if occ in OCCLUSION_REGIMES else classify_occlusion_regime(vis)
         valid = 1 if bool(rec.get("valid")) and rec.get("parsed_count") else 0
         parsed = float(rec["parsed_count"]) if valid else None
         sle_signed = math.log10(parsed / true_count) if parsed is not None else None
@@ -192,15 +190,9 @@ def _fit_logistic_validity(
     log_truth = np.asarray([row.log10_truth for row in rows], dtype=np.float64)
     vis = np.asarray([row.visible_fraction for row in rows], dtype=np.float64)
 
-    observed_by_t = {
-        float(t): float(np.mean(y[np.isclose(temps, t, atol=1e-6)]))
-        for t in grid
-    }
+    observed_by_t = {float(t): float(np.mean(y[np.isclose(temps, t, atol=1e-6)])) for t in grid}
     scene_ids = sorted({row.scene_id for row in rows})
-    scene_lookup = {
-        sid: next(row for row in rows if row.scene_id == sid)
-        for sid in scene_ids
-    }
+    scene_lookup = {sid: next(row for row in rows if row.scene_id == sid) for sid in scene_ids}
 
     if len(np.unique(y)) < 2:
         const_p = float(np.mean(y))
@@ -217,9 +209,7 @@ def _fit_logistic_validity(
         )
         return model_res, pred_matrix
 
-    t_dummies = np.column_stack(
-        [np.isclose(temps, t, atol=1e-6).astype(np.float64) for t in grid[1:]]
-    )
+    t_dummies = np.column_stack([np.isclose(temps, t, atol=1e-6).astype(np.float64) for t in grid[1:]])
     X = np.column_stack([t_dummies, log_truth, vis])
     clf = LogisticRegression(C=10.0, max_iter=2000)
     clf.fit(X, y)
@@ -764,11 +754,7 @@ def fit_part2_hurdle(
     )
 
     predicted_advantage = sim_best_shared.mean_sle - sim_best_mix.mean_sle
-    mechanism_evidence = (
-        fe_omnibus_p < 0.05
-        or cv_mse_red > 0.0
-        or (occ_inter_p is not None and occ_inter_p < 0.05)
-    )
+    mechanism_evidence = fe_omnibus_p < 0.05 or cv_mse_red > 0.0 or (occ_inter_p is not None and occ_inter_p < 0.05)
     signal_supported = predicted_advantage > min_predicted_advantage and mechanism_evidence
     if signal_supported:
         nominated_mix: tuple[float, ...] | None = sim_best_mix.temperatures

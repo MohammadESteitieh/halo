@@ -118,7 +118,9 @@ def _write_json(path: Path, payload: Any) -> Path:
     return path
 
 
-def _normalize_scene_rows(rows: Sequence[Mapping[str, Any]], *, default_split: str | None = None) -> list[dict[str, Any]]:
+def _normalize_scene_rows(
+    rows: Sequence[Mapping[str, Any]], *, default_split: str | None = None
+) -> list[dict[str, Any]]:
     """Copy scene dicts and populate occlusion_regime when missing."""
     normalized: list[dict[str, Any]] = []
     for row in rows:
@@ -460,7 +462,9 @@ def _load_filtered_draws(
     return filtered
 
 
-def _build_dev_val_arms(pool: CandidatePool) -> tuple[dict[str, list[float]], dict[str, tuple[float, ...]], dict[str, str]]:
+def _build_dev_val_arms(
+    pool: CandidatePool,
+) -> tuple[dict[str, list[float]], dict[str, tuple[float, ...]], dict[str, str]]:
     """Build equal-budget 1D and 5D arm maps from a CandidatePool."""
     arms_config: dict[str, list[float]] = {}
     arm_vectors: dict[str, tuple[float, ...]] = {}
@@ -590,9 +594,7 @@ def _score_stage_arms(
                     f"expected {expected_eval_draws}, found {len(eval_recs)}."
                 )
             valid_guesses = [
-                int(rec["parsed_count"])
-                for rec in eval_recs
-                if bool(rec.get("valid")) and rec.get("parsed_count")
+                int(rec["parsed_count"]) for rec in eval_recs if bool(rec.get("valid")) and rec.get("parsed_count")
             ]
             agg = aggregate_swarm(valid_guesses, fallback_count, min_valid=min_valid)
             estimates.append(agg.estimate)
@@ -610,7 +612,9 @@ def _score_stage_arms(
         total_calls = len(billed_records)
         valid_calls = sum(1 for rec in billed_records if bool(rec.get("valid")))
         valid_rate = (valid_calls / total_calls) if total_calls else 0.0
-        prompt_tokens = sum(int(rec["prompt_tokens"]) for rec in billed_records if rec.get("prompt_tokens") is not None)
+        prompt_tokens = sum(
+            int(rec["prompt_tokens"]) for rec in billed_records if rec.get("prompt_tokens") is not None
+        )
         completion_tokens = sum(
             int(rec["completion_tokens"]) for rec in billed_records if rec.get("completion_tokens") is not None
         )
@@ -1200,7 +1204,9 @@ async def execute_phase3_pipeline(config: Phase3PipelineConfig) -> dict[str, Any
                 "optimism_shared": pilot_replay.optimism_shared,
             },
             "part2_nomination": {
-                "nominated_mix": list(part2_summary.nominated_mix) if part2_summary.nominated_mix is not None else None,
+                "nominated_mix": list(part2_summary.nominated_mix)
+                if part2_summary.nominated_mix is not None
+                else None,
                 "null_mechanism": part2_summary.null_mechanism,
                 "predicted_advantage": part2_summary.predicted_advantage,
                 "best_subgroup": part2_summary.best_subgroup,

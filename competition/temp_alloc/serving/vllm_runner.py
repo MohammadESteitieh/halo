@@ -597,7 +597,9 @@ async def execute_stage(
         allowed_temps = {canonical_temperature(t) for t in active_grid}
         allowed_scenes = {str(s["scene_id"]) for s in scenes}
         if draws_path.exists():
-            raw_records = [json.loads(line) for line in draws_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            raw_records = [
+                json.loads(line) for line in draws_path.read_text(encoding="utf-8").splitlines() if line.strip()
+            ]
             all_records = [
                 rec
                 for rec in raw_records
@@ -614,8 +616,7 @@ async def execute_stage(
             scenes,
             split=split_name,
             arms={
-                f"pilot_T{canonical_temperature(t):.2f}": [canonical_temperature(t)] * draws_per_setting
-                for t in grid
+                f"pilot_T{canonical_temperature(t):.2f}": [canonical_temperature(t)] * draws_per_setting for t in grid
             },
         )
         # Keep pilot arm_id canonical ("pilot") with distinct T and draw_idx per grid point.

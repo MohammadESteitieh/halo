@@ -493,8 +493,7 @@ class AsyncInferenceClient:
                     file_handle.close()
 
         return [
-            existing_by_key[draw_record_key(s.split, s.arm_id, s.scene_id, s.temperature, s.draw_idx)]
-            for s in specs
+            existing_by_key[draw_record_key(s.split, s.arm_id, s.scene_id, s.temperature, s.draw_idx)] for s in specs
         ]
 
 

@@ -88,10 +88,14 @@ def plot_pilot_allocations(pilot_data: Any, output_path: Path) -> Path:
     baselines = data.get("baselines") or {}
     if "random_mix" in baselines:
         rm_loss = float(baselines["random_mix"]["mean_sle"])
-        ax1.axhline(rm_loss, color=_PALETTE["slate"], linestyle=":", linewidth=1.4, label=f"Random mix ({rm_loss:.4f})")
+        ax1.axhline(
+            rm_loss, color=_PALETTE["slate"], linestyle=":", linewidth=1.4, label=f"Random mix ({rm_loss:.4f})"
+        )
     if "oracle_closest_guess" in baselines:
         ora_loss = float(baselines["oracle_closest_guess"]["mean_sle"])
-        ax1.axhline(ora_loss, color=_PALETTE["teal"], linestyle="-.", linewidth=1.4, label=f"Oracle 10-call ({ora_loss:.4f})")
+        ax1.axhline(
+            ora_loss, color=_PALETTE["teal"], linestyle="-.", linewidth=1.4, label=f"Oracle 10-call ({ora_loss:.4f})"
+        )
     ax1.set_xlabel("Multiset rank (1 = lowest expected SLE)", fontsize=10)
     ax1.set_ylabel("Exact expected squared log10 error", fontsize=10)
     ax1.set_title("dev_pilot exact replay across 126 allocations", fontsize=11, fontweight="bold")
@@ -154,7 +158,9 @@ def plot_part2_error_and_occlusion(part2_data: Any, output_path: Path) -> Path:
     _style_axes(ax1)
     ax1.fill_between(grid, q10, q90, color=_PALETTE["primary"], alpha=0.15, label="q10 - q90 band")
     ax1.plot(grid, q50, color=_PALETTE["primary"], marker="o", linewidth=1.8, label="Median (q50)")
-    ax1.plot(grid, means, color=_PALETTE["accent"], marker="s", linestyle="--", linewidth=1.5, label="Mean signed error")
+    ax1.plot(
+        grid, means, color=_PALETTE["accent"], marker="s", linestyle="--", linewidth=1.5, label="Mean signed error"
+    )
     ax1.axhline(0.0, color="#2c3e50", linewidth=0.9, linestyle=":")
     ax1.set_xlabel("Temperature T", fontsize=10)
     ax1.set_ylabel("Signed log10(guess / truth)", fontsize=10)
@@ -204,7 +210,13 @@ def plot_confirmatory_forest(
     _style_axes(ax)
 
     if equivalence_margin is not None:
-        ax.axvspan(-equivalence_margin, equivalence_margin, color=_PALETTE["light_gray"], alpha=0.45, label=f"Equivalence +-M ({equivalence_margin:.4f})")
+        ax.axvspan(
+            -equivalence_margin,
+            equivalence_margin,
+            color=_PALETTE["light_gray"],
+            alpha=0.45,
+            label=f"Equivalence +-M ({equivalence_margin:.4f})",
+        )
     ax.axvline(0.0, color="#2c3e50", linewidth=1.1, linestyle="--")
 
     y_pos = np.arange(n_rows)
@@ -214,7 +226,13 @@ def plot_confirmatory_forest(
         ci_low = float(item["ci_low"])
         ci_high = float(item["ci_high"])
         verdict = str(item.get("verdict") or "")
-        color = _PALETTE["teal"] if verdict == "superior" else _PALETTE["accent"] if verdict == "inferior" else _PALETTE["primary"]
+        color = (
+            _PALETTE["teal"]
+            if verdict == "superior"
+            else _PALETTE["accent"]
+            if verdict == "inferior"
+            else _PALETTE["primary"]
+        )
         ax.errorbar(
             mean_diff,
             idx,
@@ -313,7 +331,9 @@ def plot_halo_controller_curves(halo_data: Mapping[str, Any], output_path: Path)
             float(np.std(base_vals, ddof=1)) if len(base_vals) > 1 else 0.0,
             float(np.std(trained_vals, ddof=1)) if len(trained_vals) > 1 else 0.0,
         ]
-        ax2.bar(positions, means, yerr=stds, capsize=5, width=0.45, color=[_PALETTE["slate"], _PALETTE["teal"]], alpha=0.88)
+        ax2.bar(
+            positions, means, yerr=stds, capsize=5, width=0.45, color=[_PALETTE["slate"], _PALETTE["teal"]], alpha=0.88
+        )
         ax2.scatter(np.zeros(len(base_vals)), base_vals, color="#1c2833", zorder=5, s=28)
         ax2.scatter(np.ones(len(trained_vals)), trained_vals, color="#1c2833", zorder=5, s=28)
         ax2.set_xticks(positions)
@@ -443,9 +463,7 @@ def build_markdown_report(bundle: Mapping[str, Any]) -> str:
             )
             for item in seed_evals:
                 delta = float(item["trained_sle"]) - float(item["base_sle"])
-                lines.append(
-                    f"| {item['seed']} | {item['base_sle']:.6f} | {item['trained_sle']:.6f} | {delta:+.6f} |"
-                )
+                lines.append(f"| {item['seed']} | {item['base_sle']:.6f} | {item['trained_sle']:.6f} | {delta:+.6f} |")
             lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"

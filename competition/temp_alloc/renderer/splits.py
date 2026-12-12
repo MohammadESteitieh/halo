@@ -131,13 +131,7 @@ def _build_jar_and_bean_params(
         bean_scale_pref = float(rng.uniform(0.74, 0.88))
         opacity = float(rng.uniform(0.88, 1.00))
 
-    v_bean_0 = (
-        (4.0 / 3.0)
-        * math.pi
-        * _BASE_BEAN_SEMI_AXES[0]
-        * _BASE_BEAN_SEMI_AXES[1]
-        * _BASE_BEAN_SEMI_AXES[2]
-    )
+    v_bean_0 = (4.0 / 3.0) * math.pi * _BASE_BEAN_SEMI_AXES[0] * _BASE_BEAN_SEMI_AXES[1] * _BASE_BEAN_SEMI_AXES[2]
     v_bean_pref = v_bean_0 * (bean_scale_pref**3)
     v_cavity_req = (target_count * v_bean_pref) / (_PACKING_EFFICIENCY * fill_ratio)
     r_pref = (v_cavity_req * aspect / (vol_factor * math.pi)) ** (1.0 / 3.0)

@@ -64,7 +64,9 @@ from competition.temp_alloc.serving.client import hash_prompt
 from competition.temp_alloc.serving.vllm_runner import STAGE_DEFAULT_SPLIT, parse_args, run_cli
 
 
-def _create_dummy_png(path: Path, size: tuple[int, int] = (768, 768), color: tuple[int, int, int] = (12, 34, 56)) -> Path:
+def _create_dummy_png(
+    path: Path, size: tuple[int, int] = (768, 768), color: tuple[int, int, int] = (12, 34, 56)
+) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     img = Image.new("RGB", size, color=color)
     img.save(path, format="PNG")
@@ -556,10 +558,7 @@ def _bruteforce_multiset_expectation(
     draws_per_t = draws.shape[2]
 
     for s_idx in range(draws.shape[0]):
-        per_t_combos = [
-            list(itertools.combinations(range(draws_per_t), count))
-            for count in multiset
-        ]
+        per_t_combos = [list(itertools.combinations(range(draws_per_t), count)) for count in multiset]
         losses: list[float] = []
         fbs: list[float] = []
         cc_losses: list[float] = []
@@ -756,7 +755,14 @@ def test_part3_surrogate_recovery_candidates_and_freeze() -> None:
             guess = int(round(truth * (10.0**shift)))
             for d_idx in range(5):
                 draw_records.append(
-                    {"arm_id": arm_id, "scene_id": sid, "T": cand[0], "draw_idx": d_idx, "valid": True, "parsed_count": guess}
+                    {
+                        "arm_id": arm_id,
+                        "scene_id": sid,
+                        "T": cand[0],
+                        "draw_idx": d_idx,
+                        "valid": True,
+                        "parsed_count": guess,
+                    }
                 )
     for idx, cand in enumerate(pool.candidates_5d):
         arm_id = f"5d_{idx:02d}"
@@ -768,7 +774,14 @@ def test_part3_surrogate_recovery_candidates_and_freeze() -> None:
             guess = int(round(truth * (10.0**shift)))
             for d_idx in range(5):
                 draw_records.append(
-                    {"arm_id": arm_id, "scene_id": sid, "T": cand[d_idx], "draw_idx": d_idx, "valid": True, "parsed_count": guess}
+                    {
+                        "arm_id": arm_id,
+                        "scene_id": sid,
+                        "T": cand[d_idx],
+                        "draw_idx": d_idx,
+                        "valid": True,
+                        "parsed_count": guess,
+                    }
                 )
 
     freeze = evaluate_dev_val_candidates(
@@ -854,12 +867,30 @@ def test_report_bundle_generation(tmp_path: Path) -> None:
         "transfer": {
             "ood_transfer": [
                 {"arm": "1_greedy", "mean_sle": 0.022, "rmse_log10": 0.148, "mean_mae_beans": 21.0, "valid_rate": 1.0},
-                {"arm": "tuned_1d", "mean_sle": 0.017, "rmse_log10": 0.130, "mean_mae_beans": 18.2, "valid_rate": 0.99},
+                {
+                    "arm": "tuned_1d",
+                    "mean_sle": 0.017,
+                    "rmse_log10": 0.130,
+                    "mean_mae_beans": 18.2,
+                    "valid_rate": 0.99,
+                },
                 {"arm": "opt_5d", "mean_sle": 0.015, "rmse_log10": 0.122, "mean_mae_beans": 17.1, "valid_rate": 0.99},
             ],
             "kubricount": [
-                {"arm": "1_greedy", "mean_sle": 0.031, "rmse_log10": 0.176, "mean_mae_beans": 26.0, "valid_rate": 0.98},
-                {"arm": "tuned_1d", "mean_sle": 0.026, "rmse_log10": 0.161, "mean_mae_beans": 23.0, "valid_rate": 0.98},
+                {
+                    "arm": "1_greedy",
+                    "mean_sle": 0.031,
+                    "rmse_log10": 0.176,
+                    "mean_mae_beans": 26.0,
+                    "valid_rate": 0.98,
+                },
+                {
+                    "arm": "tuned_1d",
+                    "mean_sle": 0.026,
+                    "rmse_log10": 0.161,
+                    "mean_mae_beans": 23.0,
+                    "valid_rate": 0.98,
+                },
                 {"arm": "opt_5d", "mean_sle": 0.024, "rmse_log10": 0.155, "mean_mae_beans": 21.5, "valid_rate": 0.98},
             ],
         },
@@ -941,8 +972,7 @@ def test_review_regression_guards(tmp_path: Path) -> None:
 
     # 4. Part 2 rejects noise-only nomination when FE omnibus & CV & occlusion are flat.
     flat_meta = {
-        f"f_{i:02d}": {"true_count": 100.0, "visible_fraction": 0.50, "occlusion_regime": "medium"}
-        for i in range(10)
+        f"f_{i:02d}": {"true_count": 100.0, "visible_fraction": 0.50, "occlusion_regime": "medium"} for i in range(10)
     }
     flat_records = [
         {"scene_id": f"f_{i:02d}", "T": t, "draw_idx": d, "valid": True, "parsed_count": 100}

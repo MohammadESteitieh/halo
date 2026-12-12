@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from competition.temp_alloc.halo_env.counting_task import format_controller_prompt
+
 logger = logging.getLogger(__name__)
 
 FORBIDDEN_IMAGE_COLUMNS = frozenset({"image", "images", "pixel_values"})
@@ -28,15 +30,6 @@ class BuiltDatasetsSummary:
     output_paths: dict[str, Path]
     split_counts: dict[str, int]
     fallback_count: float
-
-
-def format_controller_prompt(scene_id: str, *, max_turns: int = 5, t_cap: float = 1.3) -> str:
-    """Format the Turn 1 text prompt for a jar scene without leaking ground truth."""
-    return (
-        f"Assign {max_turns} sequential sampling temperatures (turns 1..{max_turns}, max T={t_cap:g}) "
-        f"for a vision estimator counting jelly beans in jar scene {scene_id}. "
-        'Output JSON {"temperature": <float>} for Turn 1.'
-    )
 
 
 def rewrite_image_path(

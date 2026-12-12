@@ -180,9 +180,7 @@ def audit_dataset(
 
         with Image.open(img_path) as img:
             if img.size != (768, 768) or img.mode != "RGB":
-                size_mismatches.append(
-                    {"scene_id": rec["scene_id"], "size": list(img.size), "mode": img.mode}
-                )
+                size_mismatches.append({"scene_id": rec["scene_id"], "size": list(img.size), "mode": img.mode})
             dhashes.append(compute_dhash64(img))
             ahashes.append(compute_ahash64(img))
             rgb_vecs[idx] = compute_rgb16_unit(img)
@@ -250,12 +248,8 @@ def audit_dataset(
             if d <= dhash_threshold and cc >= cosine_threshold
         ]
 
-        order_by_dhash = sorted(
-            range(len(pairs)), key=lambda k: (d_dists[k], -center_vals[k])
-        )[:5]
-        order_by_center = sorted(
-            range(len(pairs)), key=lambda k: (-center_vals[k], d_dists[k])
-        )[:5]
+        order_by_dhash = sorted(range(len(pairs)), key=lambda k: (d_dists[k], -center_vals[k]))[:5]
+        order_by_center = sorted(range(len(pairs)), key=lambda k: (-center_vals[k], d_dists[k]))[:5]
 
         return {
             "num_pairs": len(pairs),
@@ -305,9 +299,7 @@ def audit_dataset(
                     train_vs_heldout_jars.append((i, j))
                 elif di == "kubri_2d" and dj == "kubri_2d":
                     train_vs_heldout_kubri.append((i, j))
-            is_train_dev = (si in TRAIN_SPLITS and sj in DEV_SPLITS) or (
-                sj in TRAIN_SPLITS and si in DEV_SPLITS
-            )
+            is_train_dev = (si in TRAIN_SPLITS and sj in DEV_SPLITS) or (sj in TRAIN_SPLITS and si in DEV_SPLITS)
             if is_train_dev:
                 train_vs_dev.append((i, j))
 

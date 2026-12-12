@@ -70,7 +70,9 @@ class OrchestratorDatasetsSummary:
 class HttpRangeReader(io.RawIOBase):
     """Sequential reader fetching fixed HTTP Range chunks up to a hard byte budget."""
 
-    def __init__(self, url: str, *, chunk_bytes: int = DEFAULT_CHUNK_BYTES, max_bytes: int = DEFAULT_SHARD_MAX_BYTES) -> None:
+    def __init__(
+        self, url: str, *, chunk_bytes: int = DEFAULT_CHUNK_BYTES, max_bytes: int = DEFAULT_SHARD_MAX_BYTES
+    ) -> None:
         super().__init__()
         self.url = url
         self.chunk_bytes = int(chunk_bytes)
@@ -223,9 +225,7 @@ def verify_global_zero_overlap(
                 raise ValueError(f"Duplicate scene_id {sid!r} inside split {split_name!r}")
             local_ids.add(sid)
             if sid in seen_scenes:
-                raise ValueError(
-                    f"Data leakage: scene_id {sid!r} in both {seen_scenes[sid]!r} and {split_name!r}"
-                )
+                raise ValueError(f"Data leakage: scene_id {sid!r} in both {seen_scenes[sid]!r} and {split_name!r}")
             seen_scenes[sid] = split_name
 
             src = str(row.get("source_scene") or "").strip()
@@ -586,9 +586,7 @@ def build_orchestrator_datasets(
     bench_rows = dataset_builder.load_manifest_rows(bench_manifest)
     kubri_train_rows = dataset_builder.load_manifest_rows(kubri_train_dir / "private_scene_manifest.jsonl")
     kubri_val_rows = dataset_builder.load_manifest_rows(kubri_dev_val_dir / "private_scene_manifest.jsonl")
-    kubri_transfer_rows = dataset_builder.load_manifest_rows(
-        kubricount_transfer_dir / "private_scene_manifest.jsonl"
-    )
+    kubri_transfer_rows = dataset_builder.load_manifest_rows(kubricount_transfer_dir / "private_scene_manifest.jsonl")
 
     rows_by_split: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in bench_rows:

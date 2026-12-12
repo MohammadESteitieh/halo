@@ -24,9 +24,7 @@ OOD_JAR_SHAPES: tuple[str, ...] = ("hexagonal_prism", "tapered_bulb", "square_bi
 ALL_JAR_SHAPES: tuple[str, ...] = (*ID_JAR_SHAPES, *OOD_JAR_SHAPES)
 STYLE_GROUPS: tuple[str, ...] = ("id_vibrant", "ood_exotic")
 
-_REVOLUTION_SHAPES: frozenset[str] = frozenset(
-    {"cylinder_mason", "wide_apothecary", "tall_olive", "tapered_bulb"}
-)
+_REVOLUTION_SHAPES: frozenset[str] = frozenset({"cylinder_mason", "wide_apothecary", "tall_olive", "tapered_bulb"})
 _PROFILE_SEGMENTS = 48
 _REVOLUTION_THETA_SEGMENTS = 64
 _ROUND_CORNER_SEGMENTS = 10
@@ -415,7 +413,9 @@ def build_jar_physics_proxy(jar_spec: JarSpec, name: str = "JarPhysicsProxy") ->
         for r_val, z_val in zip(reversed(r_sub), reversed(z_sub), strict=True):
             r_o = float(r_val) + w
             rings.append(([(r_o * ux, r_o * uy) for ux, uy in unit_pts], float(z_val)))
-        rings.append(([((float(r_sub[0]) + w * 0.5) * ux, (float(r_sub[0]) + w * 0.5) * uy) for ux, uy in unit_pts], 0.0))
+        rings.append(
+            ([((float(r_sub[0]) + w * 0.5) * ux, (float(r_sub[0]) + w * 0.5) * uy) for ux, uy in unit_pts], 0.0)
+        )
         return _add_closed_lathe_mesh(name=name, rings=rings, smooth=False)
 
     r_in = jar_spec.inner_radius

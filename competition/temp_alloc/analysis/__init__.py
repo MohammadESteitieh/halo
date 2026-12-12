@@ -138,6 +138,7 @@ def __getattr__(name: str) -> Any:
     globals()[name] = val
     return val
 
+
 __all__ = [
     "AllocationReplayStats",
     "BaselineReplayStats",

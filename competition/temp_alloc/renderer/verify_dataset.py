@@ -127,9 +127,7 @@ def _validate_external_output_path(output_path: Path, protected_dirs: Sequence[P
     """Refuse writing any output file inside a read-only source dataset directory."""
     for src_dir in protected_dirs:
         if _is_path_inside(output_path, src_dir):
-            raise ValueError(
-                f"{flag_name} ({output_path}) must be strictly outside source directory {src_dir}"
-            )
+            raise ValueError(f"{flag_name} ({output_path}) must be strictly outside source directory {src_dir}")
 
 
 def _read_jsonl_readonly(jsonl_path: Path, label: str, errors: list[str]) -> list[dict[str, Any]]:
@@ -191,8 +189,7 @@ def _verify_png_file(
     actual_sha = hashlib.sha256(raw_bytes).hexdigest()
     if actual_sha != expected_sha256:
         errors.append(
-            f"{label}[{scene_id}]: SHA-256 mismatch for {png_path.name} "
-            f"(expected {expected_sha256}, got {actual_sha})"
+            f"{label}[{scene_id}]: SHA-256 mismatch for {png_path.name} (expected {expected_sha256}, got {actual_sha})"
         )
         return False
 
@@ -202,37 +199,27 @@ def _verify_png_file(
                 errors.append(f"{label}[{scene_id}]: expected PNG format, got {img.format!r}")
                 return False
             if img.size != EXPECTED_IMAGE_SIZE:
-                errors.append(
-                    f"{label}[{scene_id}]: expected size {EXPECTED_IMAGE_SIZE}, got {img.size}"
-                )
+                errors.append(f"{label}[{scene_id}]: expected size {EXPECTED_IMAGE_SIZE}, got {img.size}")
                 return False
             if img.mode != EXPECTED_IMAGE_MODE:
-                errors.append(
-                    f"{label}[{scene_id}]: expected mode {EXPECTED_IMAGE_MODE!r}, got {img.mode!r}"
-                )
+                errors.append(f"{label}[{scene_id}]: expected mode {EXPECTED_IMAGE_MODE!r}, got {img.mode!r}")
                 return False
 
             text_chunks = getattr(img, "text", None)
             if text_chunks:
-                errors.append(
-                    f"{label}[{scene_id}]: leaked PNG text metadata keys {sorted(text_chunks.keys())}"
-                )
+                errors.append(f"{label}[{scene_id}]: leaked PNG text metadata keys {sorted(text_chunks.keys())}")
                 return False
 
             disallowed_info_keys = sorted(
                 str(key) for key in img.info if str(key).lower() not in ALLOWED_PNG_INFO_KEYS
             )
             if disallowed_info_keys:
-                errors.append(
-                    f"{label}[{scene_id}]: leaked PNG info metadata keys {disallowed_info_keys}"
-                )
+                errors.append(f"{label}[{scene_id}]: leaked PNG info metadata keys {disallowed_info_keys}")
                 return False
 
             exif = img.getexif()
             if exif:
-                errors.append(
-                    f"{label}[{scene_id}]: leaked EXIF metadata tags {sorted(exif.keys())}"
-                )
+                errors.append(f"{label}[{scene_id}]: leaked EXIF metadata tags {sorted(exif.keys())}")
                 return False
 
             # Decode pixel payload to catch truncated/corrupted PNG streams.
@@ -288,9 +275,7 @@ def _verify_single_dataset(
         pub_scene_id = str(pub_row.get("scene_id") or "").strip()
         leaked_fields = sorted(FORBIDDEN_PUBLIC_ORACLE_FIELDS & set(pub_row.keys()))
         if leaked_fields:
-            errors.append(
-                f"{name}:public[{pub_scene_id or idx}]: forbidden oracle field(s) present: {leaked_fields}"
-            )
+            errors.append(f"{name}:public[{pub_scene_id or idx}]: forbidden oracle field(s) present: {leaked_fields}")
         if not pub_scene_id:
             errors.append(f"{name}:public[row {idx}]: missing scene_id")
             continue
@@ -322,9 +307,7 @@ def _verify_single_dataset(
         # Duplicate scene_id check within and across datasets/splits.
         prev_scene_loc = global_seen_scene_ids.get(scene_id)
         if prev_scene_loc is not None:
-            errors.append(
-                f"{name}[{scene_id}]: duplicate scene_id already seen in {prev_scene_loc}"
-            )
+            errors.append(f"{name}[{scene_id}]: duplicate scene_id already seen in {prev_scene_loc}")
         else:
             global_seen_scene_ids[scene_id] = f"{name}:{split}"
 
@@ -342,9 +325,7 @@ def _verify_single_dataset(
         width = priv_row.get("width")
         height = priv_row.get("height")
         if width != EXPECTED_IMAGE_SIZE[0] or height != EXPECTED_IMAGE_SIZE[1]:
-            errors.append(
-                f"{name}[{scene_id}]: manifest dimensions ({width}, {height}) != {EXPECTED_IMAGE_SIZE}"
-            )
+            errors.append(f"{name}[{scene_id}]: manifest dimensions ({width}, {height}) != {EXPECTED_IMAGE_SIZE}")
 
         # Validate alignment with public_inference_index.jsonl.
         pub_row = public_by_scene.get(scene_id)
@@ -366,9 +347,7 @@ def _verify_single_dataset(
 
         prev_sha_loc = global_seen_sha256.get(expected_sha)
         if prev_sha_loc is not None:
-            errors.append(
-                f"{name}[{scene_id}]: duplicate image_sha256 {expected_sha} already seen in {prev_sha_loc}"
-            )
+            errors.append(f"{name}[{scene_id}]: duplicate image_sha256 {expected_sha} already seen in {prev_sha_loc}")
         else:
             global_seen_sha256[expected_sha] = f"{name}:{split}:{scene_id}"
 
@@ -410,16 +389,12 @@ def _verify_single_dataset(
         for exp_split, exp_count in expected_split_counts.items():
             got = split_counter.get(exp_split, 0)
             if got != exp_count:
-                errors.append(
-                    f"{name}: split {exp_split!r} count mismatch: expected {exp_count}, got {got}"
-                )
+                errors.append(f"{name}: split {exp_split!r} count mismatch: expected {exp_count}, got {got}")
     else:
         for split_name, got in split_counts.items():
             exp_cap = expected_split_counts.get(split_name)
             if exp_cap is not None and got > exp_cap:
-                errors.append(
-                    f"{name}: split {split_name!r} count {got} exceeds spec maximum {exp_cap}"
-                )
+                errors.append(f"{name}: split {split_name!r} count {got} exceeds spec maximum {exp_cap}")
 
     result = DatasetCheckResult(
         name=name,

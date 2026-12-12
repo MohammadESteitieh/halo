@@ -68,13 +68,37 @@ FIGURE_SPECS: tuple[tuple[str, str, str], ...] = (
 
 THIRD_PARTY_ROWS: tuple[tuple[str, str, str], ...] = (
     ("Qwen/Qwen3-4B-Instruct-2507", "cdbee75f17c01a7cc42f958dc650907174af0554", "Base policy backbone (BF16 LoRA)"),
-    ("Qwen/Qwen3-VL-30B-A3B-Instruct", "9c4b90e1e4ba969fd3b5378b57d966d725f1b86c", "Frozen visual estimator (768x768 BF16 vLLM)"),
-    ("google/gemma-4-26B-A4B-it", "4d7ae4984b7db7de8f8457170b3f1a419ee76d52", "Phase 3 frozen cross-family transfer estimator"),
-    ("liuchang666/KubriCount", "74c5b85bc3119dadb689c40c485187372a42ece9", "190 disjoint 2D scenes (120 train, 20 dev_val, 50 testA/testB)"),
-    ("openai/gsm8k", "740312add88f781978c0658806c59bc2815b9866", "General capability regression check (main / test, N=1,319)"),
-    ("cais/mmlu", "c30699e8356da336a370243923dbaf21066bb9fe", "General capability regression check (all / test, 57 subjects, N=1,140)"),
+    (
+        "Qwen/Qwen3-VL-30B-A3B-Instruct",
+        "9c4b90e1e4ba969fd3b5378b57d966d725f1b86c",
+        "Frozen visual estimator (768x768 BF16 vLLM)",
+    ),
+    (
+        "google/gemma-4-26B-A4B-it",
+        "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+        "Phase 3 frozen cross-family transfer estimator",
+    ),
+    (
+        "liuchang666/KubriCount",
+        "74c5b85bc3119dadb689c40c485187372a42ece9",
+        "190 disjoint 2D scenes (120 train, 20 dev_val, 50 testA/testB)",
+    ),
+    (
+        "openai/gsm8k",
+        "740312add88f781978c0658806c59bc2815b9866",
+        "General capability regression check (main / test, N=1,319)",
+    ),
+    (
+        "cais/mmlu",
+        "c30699e8356da336a370243923dbaf21066bb9fe",
+        "General capability regression check (all / test, 57 subjects, N=1,140)",
+    ),
     ("Blender bpy", "4.3.0", "Cycles renderer for 330 SDF-validated 3D glass jar scenes"),
-    ("whitecircle/halo", "1.3.0 (d18283633f241412d888c2d9a3c3858698be38bd)", "Async-GRPO trainer (halo:hopper-1.3.0, halo:vllm-0.32.0-1.3.0, peft 0.22.0)"),
+    (
+        "whitecircle/halo",
+        "1.3.0 (d18283633f241412d888c2d9a3c3858698be38bd)",
+        "Async-GRPO trainer (halo:hopper-1.3.0, halo:vllm-0.32.0-1.3.0, peft 0.22.0)",
+    ),
 )
 
 ARM_LABELS: dict[str, str] = {
@@ -482,23 +506,23 @@ def build_space(
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">Confirmatory 3D Jars</div>
-        <div class="kpi-val">{conf_ckpt['mean_sle']:.6f}</div>
-        <div class="kpi-sub">vs {conf_base['mean_sle']:.6f} base ({conf_delta_pct:+.2f}%, Wilcoxon p=0.6108) &middot; {conf_ckpt['mean_vlm_tokens']:.1f} vs {conf_5x['mean_vlm_tokens']:.1f} VLM tok</div>
+        <div class="kpi-val">{conf_ckpt["mean_sle"]:.6f}</div>
+        <div class="kpi-sub">vs {conf_base["mean_sle"]:.6f} base ({conf_delta_pct:+.2f}%, Wilcoxon p=0.6108) &middot; {conf_ckpt["mean_vlm_tokens"]:.1f} vs {conf_5x["mean_vlm_tokens"]:.1f} VLM tok</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">OOD Transfer 3D Jars</div>
-        <div class="kpi-val good">{ood_ckpt['mean_sle']:.6f}</div>
-        <div class="kpi-sub">vs {ood_base['mean_sle']:.6f} base ({ood_delta_pct:+.2f}%, 95% BCa [-0.0323, -0.0005])</div>
+        <div class="kpi-val good">{ood_ckpt["mean_sle"]:.6f}</div>
+        <div class="kpi-sub">vs {ood_base["mean_sle"]:.6f} base ({ood_delta_pct:+.2f}%, 95% BCa [-0.0323, -0.0005])</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">KubriCount 2D Transfer</div>
-        <div class="kpi-val good">{kub_ckpt['mean_sle']:.6f}</div>
-        <div class="kpi-sub">#1 of 11 arms &middot; vs {kub_base['mean_sle']:.6f} base ({kub_delta_pct:+.2f}%) &middot; {kub_tok_pct:.1f}% VLM tok vs 5x vol</div>
+        <div class="kpi-val good">{kub_ckpt["mean_sle"]:.6f}</div>
+        <div class="kpi-sub">#1 of 11 arms &middot; vs {kub_base["mean_sle"]:.6f} base ({kub_delta_pct:+.2f}%) &middot; {kub_tok_pct:.1f}% VLM tok vs 5x vol</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Clean 1x H100 Repro</div>
         <div class="kpi-val">{repro_total_min:.1f} min</div>
-        <div class="kpi-sub">Eval {repro_eval_min:.1f} min ({repro_base['mean_sle']:.6f} base vs {repro_ckpt['mean_sle']:.6f} ckpt-80, {repro_paired['pct_change']:.2f}%)</div>
+        <div class="kpi-sub">Eval {repro_eval_min:.1f} min ({repro_base["mean_sle"]:.6f} base vs {repro_ckpt["mean_sle"]:.6f} ckpt-80, {repro_paired["pct_change"]:.2f}%)</div>
       </div>
     </div>
     <p>
@@ -530,8 +554,8 @@ def build_space(
     <h2>Method and zero-leakage benchmark audit</h2>
     <ul>
       <li><strong>520 disjoint scenes across 9 splits:</strong> 330 Blender 4.3.0 Cycles 3D glass jars (<code>preflight</code> 10, <code>dev_pilot</code> 30, <code>dev_val</code> 30, <code>confirmatory</code> 100, <code>ood_transfer</code> 40, <code>halo_train</code> 120) paired with 190 disjoint <code>liuchang666/KubriCount</code> scenes (<code>kubri_train</code> 120 and <code>kubri_dev_val</code> 20 strictly from upstream <code>train</code>; <code>kubricount_transfer</code> 50 strictly 25 <code>testA</code> + 25 <code>testB</code>).</li>
-      <li><strong>Exact and perceptual leakage verification:</strong> {exact_checks['unique_scene_ids']}/{exact_checks['total_scenes']} unique scene IDs, {exact_checks['unique_disk_sha256']}/{exact_checks['total_scenes']} unique on-disk SHA-256 hashes ({exact_checks['sha256_manifest_mismatches']} manifest mismatches), {exact_checks['unique_blender_seeds']}/{exact_checks['total_blender_scenes']} unique Blender seeds, {exact_checks['unique_kubricount_source_scenes']}/{exact_checks['total_kubricount_scenes']} unique KubriCount source scenes, {exact_checks['png_metadata_leak_count']} PNG metadata chunks, and {perceptual['train_vs_heldout_all']['joint_near_dup_count']} perceptual near-duplicates across all {perceptual['train_vs_heldout_all']['num_pairs']:,} train-versus-held-out pairs (max center-crop RGB cosine {perceptual['train_vs_heldout_jar_3d']['center32_cosine_max']:.4f} on jars and {perceptual['train_vs_heldout_kubri_2d']['center32_cosine_max']:.4f} on KubriCount).</li>
-      <li><strong>Stage A tool screening ({stage_a['total_calls']:,} H100 calls):</strong> All five v2 tools passed &gt;= 85% validity (96% to 100%), cross-strategy error correlation dropped to <code>r = +0.4685</code> on jars and <code>r = -0.2398</code> on KubriCount (<code>vol_cot</code> vs <code>pack_v2</code>), while <code>min_p = 0.05</code> (+0.00395 SLE) and <code>tile_zoom_4q@640</code> (1.3375 SLE) were rejected.</li>
+      <li><strong>Exact and perceptual leakage verification:</strong> {exact_checks["unique_scene_ids"]}/{exact_checks["total_scenes"]} unique scene IDs, {exact_checks["unique_disk_sha256"]}/{exact_checks["total_scenes"]} unique on-disk SHA-256 hashes ({exact_checks["sha256_manifest_mismatches"]} manifest mismatches), {exact_checks["unique_blender_seeds"]}/{exact_checks["total_blender_scenes"]} unique Blender seeds, {exact_checks["unique_kubricount_source_scenes"]}/{exact_checks["total_kubricount_scenes"]} unique KubriCount source scenes, {exact_checks["png_metadata_leak_count"]} PNG metadata chunks, and {perceptual["train_vs_heldout_all"]["joint_near_dup_count"]} perceptual near-duplicates across all {perceptual["train_vs_heldout_all"]["num_pairs"]:,} train-versus-held-out pairs (max center-crop RGB cosine {perceptual["train_vs_heldout_jar_3d"]["center32_cosine_max"]:.4f} on jars and {perceptual["train_vs_heldout_kubri_2d"]["center32_cosine_max"]:.4f} on KubriCount).</li>
+      <li><strong>Stage A tool screening ({stage_a["total_calls"]:,} H100 calls):</strong> All five v2 tools passed &gt;= 85% validity (96% to 100%), cross-strategy error correlation dropped to <code>r = +0.4685</code> on jars and <code>r = -0.2398</code> on KubriCount (<code>vol_cot</code> vs <code>pack_v2</code>), while <code>min_p = 0.05</code> (+0.00395 SLE) and <code>tile_zoom_4q@640</code> (1.3375 SLE) were rejected.</li>
       <li><strong>Stage D Halo Async-GRPO training:</strong> 432 steps, 1,872 rollouts, 208,346 tokens in 332.7 minutes on 240 balanced scenes (120 jars + 120 KubriCount), 0 skipped updates, 252/252 non-zero <code>lora_B</code> tensors.</li>
     </ul>
   </section>
@@ -554,39 +578,39 @@ def build_space(
         <tbody>
           <tr>
             <td>Phase 5 confirmatory (ckpt-80 vs base, N=100 x 3)</td>
-            <td class="num">{conf_base['mean_sle']:.6f}</td>
-            <td class="num strong">{conf_ckpt['mean_sle']:.6f}</td>
-            <td>{conf_delta_pct:+.2f}% (Wilcoxon p=0.6108; beats 5x_vol {conf_5x['mean_sle']:.6f}; trails train_scalar_5x {conf_scalar['mean_sle']:.6f})</td>
+            <td class="num">{conf_base["mean_sle"]:.6f}</td>
+            <td class="num strong">{conf_ckpt["mean_sle"]:.6f}</td>
+            <td>{conf_delta_pct:+.2f}% (Wilcoxon p=0.6108; beats 5x_vol {conf_5x["mean_sle"]:.6f}; trails train_scalar_5x {conf_scalar["mean_sle"]:.6f})</td>
           </tr>
           <tr>
             <td>Phase 5 OOD transfer (ckpt-80 / step-432 vs base, N=40 x 3)</td>
-            <td class="num">{ood_base['mean_sle']:.6f}</td>
-            <td class="num strong">{ood_ckpt['mean_sle']:.6f} / {ood_s432['mean_sle']:.6f}</td>
-            <td>ckpt-80 {ood_delta_pct:+.2f}% (BCa [-0.0323, -0.0005], matches train_scalar_5x {ood_scalar['mean_sle']:.6f}); step-432 -35.88%</td>
+            <td class="num">{ood_base["mean_sle"]:.6f}</td>
+            <td class="num strong">{ood_ckpt["mean_sle"]:.6f} / {ood_s432["mean_sle"]:.6f}</td>
+            <td>ckpt-80 {ood_delta_pct:+.2f}% (BCa [-0.0323, -0.0005], matches train_scalar_5x {ood_scalar["mean_sle"]:.6f}); step-432 -35.88%</td>
           </tr>
           <tr>
             <td>Phase 5 KubriCount transfer (ckpt-80 / step-432 vs base, N=50 x 3)</td>
-            <td class="num">{kub_base['mean_sle']:.6f}</td>
-            <td class="num strong">{kub_ckpt['mean_sle']:.6f} / {kub_s432['mean_sle']:.6f}</td>
-            <td>ckpt-80 #1 of 11 ({kub_delta_pct:+.2f}%, beats train_scalar_5x {kub_scalar['mean_sle']:.6f}); step-432 regresses (Wilcoxon p=0.01134)</td>
+            <td class="num">{kub_base["mean_sle"]:.6f}</td>
+            <td class="num strong">{kub_ckpt["mean_sle"]:.6f} / {kub_s432["mean_sle"]:.6f}</td>
+            <td>ckpt-80 #1 of 11 ({kub_delta_pct:+.2f}%, beats train_scalar_5x {kub_scalar["mean_sle"]:.6f}); step-432 regresses (Wilcoxon p=0.01134)</td>
           </tr>
           <tr>
             <td>Stage 0 clean Phase 4 KubriCount (target_description fixed, N=50 x 3)</td>
-            <td class="num">{stage0_arms['base_clean']['mean_sle']:.6f}</td>
-            <td class="num">{stage0_arms['trained_clean']['mean_sle']:.6f}</td>
+            <td class="num">{stage0_arms["base_clean"]["mean_sle"]:.6f}</td>
+            <td class="num">{stage0_arms["trained_clean"]["mean_sle"]:.6f}</td>
             <td>Fallback cut 98.0% to 6.0%; both beat 5_greedy_clean (0.068697); jar-trained LoRA trails base by +0.000693 (p=0.0714)</td>
           </tr>
           <tr>
             <td>General regression: Stratified MMLU (57 subjects, N=1,140, greedy)</td>
-            <td class="num">{mmlu_arms['Qwen/Qwen3-4B-Instruct-2507']['accuracy']*100:.2f}%</td>
-            <td class="num">{mmlu_arms['Qwen3-4B-orchestrator-ckpt80-lora']['accuracy']*100:.2f}%</td>
-            <td>-0.09 pp (809 vs 810/1,140; McNemar p=1.0000; step-432 {mmlu_arms['Qwen3-4B-orchestrator-step432-lora']['accuracy']*100:.2f}%)</td>
+            <td class="num">{mmlu_arms["Qwen/Qwen3-4B-Instruct-2507"]["accuracy"] * 100:.2f}%</td>
+            <td class="num">{mmlu_arms["Qwen3-4B-orchestrator-ckpt80-lora"]["accuracy"] * 100:.2f}%</td>
+            <td>-0.09 pp (809 vs 810/1,140; McNemar p=1.0000; step-432 {mmlu_arms["Qwen3-4B-orchestrator-step432-lora"]["accuracy"] * 100:.2f}%)</td>
           </tr>
           <tr>
             <td>General regression: Full GSM8K test (N=1,319, max_tokens=768, greedy)</td>
-            <td class="num">{gsm_arms['Qwen/Qwen3-4B-Instruct-2507']['accuracy']*100:.2f}%</td>
-            <td class="num">{gsm_arms['Qwen3-4B-orchestrator-ckpt80-lora']['accuracy']*100:.2f}%</td>
-            <td>-0.91 pp (McNemar p=0.0227); {gsm_trunc['losses_from_max_tokens_768_cutoff']}/{gsm_trunc['total_losses']} losses hit 768-tok cutoff; non-truncated N={gsm_trunc['both_completed_n']} is {gsm_trunc['both_completed_arm_acc']*100:.2f}% vs {gsm_trunc['both_completed_base_acc']*100:.2f}%</td>
+            <td class="num">{gsm_arms["Qwen/Qwen3-4B-Instruct-2507"]["accuracy"] * 100:.2f}%</td>
+            <td class="num">{gsm_arms["Qwen3-4B-orchestrator-ckpt80-lora"]["accuracy"] * 100:.2f}%</td>
+            <td>-0.91 pp (McNemar p=0.0227); {gsm_trunc["losses_from_max_tokens_768_cutoff"]}/{gsm_trunc["total_losses"]} losses hit 768-tok cutoff; non-truncated N={gsm_trunc["both_completed_n"]} is {gsm_trunc["both_completed_arm_acc"] * 100:.2f}% vs {gsm_trunc["both_completed_base_acc"] * 100:.2f}%</td>
           </tr>
         </tbody>
       </table>
@@ -616,11 +640,11 @@ def build_space(
     <h2>How to reproduce</h2>
     <p>
       Verified end to end from a clean repository extract on a single 1x NVIDIA H100 80GB node inside Halo 1.3.0
-      (Vertex AI job <code>{repro['vertex_job_id']}</code>): 24s dataset build, {repro_timings['wp1_server_startup_seconds']/60:.1f} min dual-vLLM startup
-      (peak VRAM {repro['gpu_peak_memory_mib']:,} MiB), {repro_timings['repro_base_seconds']/60:.1f} min base 3-seed confirmatory
-      (<code>{repro_base['mean_sle']:.6f}</code>), and {repro_timings['repro_ckpt80_seconds']/60:.1f} min <code>checkpoint-80</code>
-      (<code>{repro_ckpt['mean_sle']:.6f}</code>, {repro_paired['pct_change']:.2f}%, 95% BCa <code>[{repro_paired['ci95_bca'][0]:.6f}, {repro_paired['ci95_bca'][1]:.6f}]</code>),
-      finishing in {repro_total_min:.1f} min total with the checkout tree untouched ({repro_timings['repo_files_before']:,} files before and after).
+      (Vertex AI job <code>{repro["vertex_job_id"]}</code>): 24s dataset build, {repro_timings["wp1_server_startup_seconds"] / 60:.1f} min dual-vLLM startup
+      (peak VRAM {repro["gpu_peak_memory_mib"]:,} MiB), {repro_timings["repro_base_seconds"] / 60:.1f} min base 3-seed confirmatory
+      (<code>{repro_base["mean_sle"]:.6f}</code>), and {repro_timings["repro_ckpt80_seconds"] / 60:.1f} min <code>checkpoint-80</code>
+      (<code>{repro_ckpt["mean_sle"]:.6f}</code>, {repro_paired["pct_change"]:.2f}%, 95% BCa <code>[{repro_paired["ci95_bca"][0]:.6f}, {repro_paired["ci95_bca"][1]:.6f}]</code>),
+      finishing in {repro_total_min:.1f} min total with the checkout tree untouched ({repro_timings["repo_files_before"]:,} files before and after).
     </p>
 <pre><code># 1. Build zero-overlap Phase 5 orchestrator JSONLs outside the repository
 python3 -m competition.temp_alloc.halo_env.orchestrator_dataset \\
@@ -709,7 +733,9 @@ python3 -m competition.temp_alloc.halo_env.eval_orchestrator \\
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[3])
-    parser.add_argument("--output-dir", type=Path, required=True, help="Directory outside the repo to stage Space files")
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="Directory outside the repo to stage Space files"
+    )
     parser.add_argument("--repo-url", default="https://github.com/whitecircle/halo")
     parser.add_argument("--model-url", default="")
     parser.add_argument("--dataset-url", default="")

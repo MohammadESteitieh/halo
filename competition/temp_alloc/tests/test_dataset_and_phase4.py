@@ -537,8 +537,7 @@ def test_run_phase4_halo_eval_only_merges_bundle_and_writes_reports(
         eval_out = Path(cmd_list[out_idx])
         split_name = cmd_list[split_idx]
         per_seed = {
-            s: {"mse_log10": v, "rmse_log10": v**0.5, "mae_beans": 12.0}
-            for s, v in mock_mses[split_name].items()
+            s: {"mse_log10": v, "rmse_log10": v**0.5, "mae_beans": 12.0} for s, v in mock_mses[split_name].items()
         }
         mean_mse = sum(mock_mses[split_name].values()) / 3.0
         summary = {
