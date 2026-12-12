@@ -12,6 +12,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: none
 - Team lead: @MohammadESteitieh
 - Branch of the public fork that holds the final code: `work`, not yet pushed to the public fork
+- Published Hugging Face links: [adapter](https://huggingface.co/Riseify/qwen3-4b-counting-orchestrator-lora), [520-scene dataset](https://huggingface.co/datasets/Riseify/halo-counting-orchestrator-520), and [static Space writeup](https://huggingface.co/spaces/Riseify/halo-counting-orchestrator-writeup)
 
 ## What changed and why
 
@@ -47,7 +48,7 @@ Run this inside Halo 1.3.0 with prepared `confirmatory.jsonl` and both vLLM serv
 
 ## Limits
 
-Confirmatory `checkpoint-80` gain over `base_controller` is `-0.002147` at Wilcoxon `p = 0.6108`, within scene-level noise. Both Phase 5 checkpoints trail domain-keyed `train_scalar_debiased_5x_vol` at `0.012041` on in-distribution jars because `63.9%` of `checkpoint-80` confirmatory MSE remains residual jar undercounting bias. Early stopping below 4 calls on jars did not emerge under `call_penalty = -0.025`. Training past step 80 collapsed entropy `8.7x` and leaked jar synthesis bias onto KubriCount, shifting SLE from `0.032739` to `0.046226`. On GSM8K at `max_tokens = 768`, `checkpoint-80` dropped `-0.91 pp` to `0.918878` at `p = 0.022656`, with `14/18` losses from the token cutoff (`0.959427` versus `0.960223` on `1,257` non-truncated items). Public Hugging Face links, public writeup URL, and X post remain pending publication approval.
+Confirmatory `checkpoint-80` gain over `base_controller` is `-0.002147` at Wilcoxon `p = 0.6108`, within scene-level noise. Both Phase 5 checkpoints trail domain-keyed `train_scalar_debiased_5x_vol` at `0.012041` on in-distribution jars because `63.9%` of `checkpoint-80` confirmatory MSE remains residual jar undercounting bias. Early stopping below 4 calls on jars did not emerge under `call_penalty = -0.025`. Training past step 80 collapsed entropy `8.7x` and leaked jar synthesis bias onto KubriCount, shifting SLE from `0.032739` to `0.046226`. On GSM8K at `max_tokens = 768`, `checkpoint-80` dropped `-0.91 pp` to `0.918878` at `p = 0.022656`, with `14/18` losses from the token cutoff (`0.959427` versus `0.960223` on `1,257` non-truncated items). The X post and public-fork push remain pending final confirmation.
 
 ## Acknowledgment
 

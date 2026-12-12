@@ -35,7 +35,7 @@ Strict file validation passed via [verify_dataset.py](temp_alloc/renderer/verify
 
 ## Generation and usage
 
-Regenerate synthetic jars with [render_jars.py](temp_alloc/renderer/render_jars.py), validate with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py), build Phase 4 JSONLs with [dataset_builder.py](temp_alloc/halo_env/dataset_builder.py), and build Phase 5 orchestrator JSONLs with [orchestrator_dataset.py](temp_alloc/halo_env/orchestrator_dataset.py). Every synthetic jar enforces analytical signed-distance-field containment inside six procedural jar geometries before rendering in Blender 4.3 Cycles. The 306.2 MiB `phase5_datasets.tar.gz` archive is staged on GCS pending Hugging Face publication approval.
+Regenerate synthetic jars with [render_jars.py](temp_alloc/renderer/render_jars.py), validate with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py), build Phase 4 JSONLs with [dataset_builder.py](temp_alloc/halo_env/dataset_builder.py), and build Phase 5 orchestrator JSONLs with [orchestrator_dataset.py](temp_alloc/halo_env/orchestrator_dataset.py). Every synthetic jar enforces analytical signed-distance-field containment inside six procedural jar geometries before rendering in Blender 4.3 Cycles. The 306.2 MiB `phase5_datasets.tar.gz` archive (SHA-256 `0a8b5d4de4f457ae6107e33a7db71fa1c14b991e926db79afc60fb9778241385`) and `leakage_and_neardup_audit.json` are published at `https://huggingface.co/datasets/Riseify/halo-counting-orchestrator-520`.
 
 ## License and attribution
 
