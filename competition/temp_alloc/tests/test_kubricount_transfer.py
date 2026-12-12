@@ -9,9 +9,16 @@ import httpx
 import pytest
 from PIL import Image
 
-from competition.temp_alloc.compute import run_phase4_halo
-from competition.temp_alloc.halo_env import dataset_builder, eval_controller
-from competition.temp_alloc.halo_env.environment import VLM_GUESS_PROMPT, TemperatureAllocationEnvironment
+from competition.temp_alloc.tests.test_halo_env import _install_torchless_halo_stubs
+
+_install_torchless_halo_stubs()
+
+from competition.temp_alloc.compute import run_phase4_halo  # noqa: E402
+from competition.temp_alloc.halo_env import dataset_builder, eval_controller  # noqa: E402
+from competition.temp_alloc.halo_env.environment import (  # noqa: E402
+    VLM_GUESS_PROMPT,
+    TemperatureAllocationEnvironment,
+)
 
 OBJECT_PROMPT = "Count the visible objects on the tabletop. Return one positive integer and nothing else."
 
