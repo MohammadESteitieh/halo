@@ -54,4 +54,4 @@ Confirmatory `checkpoint-80` gain over `base_controller` is `-0.002147` at Wilco
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: @MohammadESteitieh, 2026-12-09; @B2707, 2026-12-09
+- Rules read and accepted by: @MohammadESteitieh, 2026-12-09; @B2707, 2026-12-09; @zaifnatra, 2026-12-11

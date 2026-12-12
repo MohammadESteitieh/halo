@@ -21,7 +21,14 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("gcp_oauth_token", re.compile(r"ya29\.[0-9A-Za-z\-_.]{20,}")),
     ("openai_or_anthropic_key", re.compile(r"sk-(?:proj-|ant-)?[A-Za-z0-9\-_]{20,}")),
     ("aws_access_key", re.compile(r"AKIA[0-9A-Z]{16}")),
-    ("private_key_block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+    (
+        "private_key_block",
+        re.compile(
+            r"-----BEGIN (?P<key_type>(?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY)-----"
+            r".*?(?:-----END (?P=key_type)-----|\Z)",
+            re.DOTALL,
+        ),
+    ),
     ("bearer_token", re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/=]{24,}")),
     ("jwt_token", re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}")),
     ("slack_token", re.compile(r"xox[baprs]-[0-9A-Za-z\-]{10,}")),
@@ -30,30 +37,23 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 def scan_and_optionally_redact_text(text: str, *, redact: bool = False) -> tuple[str, list[dict[str, Any]]]:
-    """Return possibly redacted text and structured hit summaries without echoing full secrets."""
+    """Return redacted text and hit summaries; an unterminated PEM block consumes the remaining text."""
     hits: list[dict[str, Any]] = []
-    out_lines: list[str] = []
-    for line_no, line in enumerate(text.splitlines(keepends=True), start=1):
-        new_line = line
+    for rule_name, pattern in SECRET_PATTERNS:
+        for match in pattern.finditer(text):
+            matched = match.group(0)
+            hits.append(
+                {
+                    "line": text.count("\n", 0, match.start()) + 1,
+                    "rule": rule_name,
+                    "length": len(matched),
+                    "preview": matched[:6] + "..." if len(matched) > 10 else "***",
+                }
+            )
+    if redact:
         for rule_name, pattern in SECRET_PATTERNS:
-            matches = list(pattern.finditer(new_line))
-            if not matches:
-                continue
-            for match in matches:
-                matched = match.group(0)
-                prefix = matched[:6] + "..." if len(matched) > 10 else "***"
-                hits.append(
-                    {
-                        "line": line_no,
-                        "rule": rule_name,
-                        "length": len(matched),
-                        "preview": prefix,
-                    }
-                )
-            if redact:
-                new_line = pattern.sub(f"[REDACTED_{rule_name.upper()}]", new_line)
-        out_lines.append(new_line)
-    return "".join(out_lines), hits
+            text = pattern.sub(f"[REDACTED_{rule_name.upper()}]", text)
+    return text, sorted(hits, key=lambda hit: hit["line"])
 
 
 def prepare_trajectories(
@@ -62,19 +62,29 @@ def prepare_trajectories(
     output_dir: Path,
     redact: bool = False,
 ) -> dict[str, Any]:
-    """Scan trajectory files, optionally redact hits, package tar.gz, and emit report."""
+    """Package uniquely named inputs into a new directory; reject reused output before writing."""
     output_dir = output_dir.resolve()
+    sources = [src.resolve() for src in inputs]
+    if not sources:
+        raise ValueError("At least one trajectory input is required")
+    names: set[str] = set()
+    for src in sources:
+        if not src.is_file():
+            raise FileNotFoundError(f"Trajectory input file not found: {src}")
+        if src.name.casefold() in names:
+            raise ValueError(f"Duplicate trajectory filename {src.name!r}; use distinct input filenames")
+        names.add(src.name.casefold())
+    if output_dir.exists():
+        raise FileExistsError(f"Trajectory output already exists: {output_dir}; choose a new output directory")
+    output_dir.mkdir(parents=True)
     staged_dir = output_dir / "trajectories"
-    staged_dir.mkdir(parents=True, exist_ok=True)
+    staged_dir.mkdir()
 
     file_reports: list[dict[str, Any]] = []
     total_hits = 0
     total_raw_bytes = 0
 
-    for src in inputs:
-        src = src.resolve()
-        if not src.is_file():
-            raise FileNotFoundError(f"Trajectory input file not found: {src}")
+    for src in sources:
         raw_text = src.read_text(encoding="utf-8", errors="replace")
         total_raw_bytes += len(raw_text.encode("utf-8"))
         processed_text, hits = scan_and_optionally_redact_text(raw_text, redact=redact)
@@ -132,8 +142,12 @@ def prepare_trajectories(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, action="append", required=True, help="Trajectory JSONL file(s) to include")
-    parser.add_argument("--output-dir", type=Path, required=True, help="Directory outside the repo to write staged archive")
+    parser.add_argument(
+        "--input", type=Path, action="append", required=True, help="Trajectory JSONL file(s) to include"
+    )
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="New directory outside the repo for staged archive"
+    )
     parser.add_argument("--redact", action="store_true", help="Replace matched secret patterns with [REDACTED_*]")
     return parser.parse_args(argv)
 
