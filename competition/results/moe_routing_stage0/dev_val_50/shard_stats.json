@@ -1,0 +1,58 @@
+[
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 0,
+    "shard_count": 8,
+    "n_records": 322,
+    "elapsed_s": 1051.0
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 1,
+    "shard_count": 8,
+    "n_records": 322,
+    "elapsed_s": 1192.4
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 2,
+    "shard_count": 8,
+    "n_records": 276,
+    "elapsed_s": 957.0
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 3,
+    "shard_count": 8,
+    "n_records": 276,
+    "elapsed_s": 1179.0
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 4,
+    "shard_count": 8,
+    "n_records": 276,
+    "elapsed_s": 1133.5
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 5,
+    "shard_count": 8,
+    "n_records": 276,
+    "elapsed_s": 1360.3
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 6,
+    "shard_count": 8,
+    "n_records": 276,
+    "elapsed_s": 1170.6
+  },
+  {
+    "run_name": "moe_routing_pilot_dev_val",
+    "shard_idx": 7,
+    "shard_count": 8,
+    "n_records": 276,
+    "elapsed_s": 1712.3
+  }
+]

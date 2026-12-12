@@ -1,0 +1,16 @@
+[
+  {
+    "run_name": "moe_routing_smoke",
+    "shard_idx": 0,
+    "shard_count": 2,
+    "n_records": 230,
+    "elapsed_s": 1118.4
+  },
+  {
+    "run_name": "moe_routing_smoke",
+    "shard_idx": 1,
+    "shard_count": 2,
+    "n_records": 230,
+    "elapsed_s": 1377.4
+  }
+]

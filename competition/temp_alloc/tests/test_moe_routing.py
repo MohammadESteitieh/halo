@@ -221,9 +221,23 @@ def test_pilot_go_no_go_evaluator_passes_when_all_three_gates_hold() -> None:
 
 
 def test_run_pilot_cli_and_scene_loader(tmp_path: Path) -> None:
-    args = parse_args(["--download-hf-dataset", "--output-dir", str(tmp_path / "out"), "--smoke-scenes", "4"])
+    args = parse_args(
+        [
+            "--download-hf-dataset",
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--smoke-scenes",
+            "4",
+            "--scene-shard-index",
+            "1",
+            "--scene-shard-count",
+            "2",
+        ]
+    )
     assert args.download_hf_dataset is True
     assert args.smoke_scenes == 4
+    assert args.scene_shard_index == 1
+    assert args.scene_shard_count == 2
 
     arms = _build_arm_specs(
         sigmas=[0.15, 0.50, 1.00],

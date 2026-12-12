@@ -155,9 +155,35 @@ def _ensure_dataset_extracted(
     return extract_root
 
 
+def _build_missing_splits_if_raw_archive(dataset_root: Path) -> Path | None:
+    """Build Phase 5 split JSONLs if ``dataset_root`` contains extracted raw manifests."""
+    required = ("benchmark", "kubri_train", "kubri_dev_val", "kubricount_transfer")
+    if not all((dataset_root / name / "private_scene_manifest.jsonl").is_file() for name in required):
+        return None
+    built_dir = dataset_root / "_built_splits"
+    marker = built_dir / ".built_ok"
+    if not marker.is_file():
+        from competition.temp_alloc.halo_env.orchestrator_dataset import build_orchestrator_datasets  # noqa: PLC0415
+
+        build_orchestrator_datasets(
+            benchmark_dir=dataset_root / "benchmark",
+            kubri_train_dir=dataset_root / "kubri_train",
+            kubri_dev_val_dir=dataset_root / "kubri_dev_val",
+            kubricount_transfer_dir=dataset_root / "kubricount_transfer",
+            output_dir=built_dir,
+            strict_counts=True,
+        )
+        marker.write_text("ok\n", encoding="utf-8")
+    return built_dir
+
+
 def load_pilot_scenes(dataset_root: Path, split: str, *, smoke_scenes: int | None = None) -> list[dict[str, Any]]:
     """Locate ``<split>.jsonl`` under ``dataset_root`` and resolve image paths."""
-    candidates = list(dataset_root.rglob(f"{split}.jsonl"))
+    candidates = [p for p in sorted(dataset_root.rglob(f"{split}.jsonl")) if not p.name.startswith("._")]
+    if not candidates:
+        built_dir = _build_missing_splits_if_raw_archive(dataset_root)
+        if built_dir is not None:
+            candidates = [p for p in sorted(built_dir.rglob(f"{split}.jsonl")) if not p.name.startswith("._")]
     if not candidates:
         raise FileNotFoundError(f"Could not find {split}.jsonl under {dataset_root}")
     jsonl_path = candidates[0]
@@ -174,10 +200,14 @@ def load_pilot_scenes(dataset_root: Path, split: str, *, smoke_scenes: int | Non
             found = next((c for c in rel_candidates if c.is_file()), None)
             if found is None and len(img_path.parts) >= 2:
                 tail = Path(*img_path.parts[-2:])
-                matches = [p for p in dataset_root.rglob(img_path.name) if Path(*p.parts[-2:]) == tail]
+                matches = [
+                    p
+                    for p in sorted(dataset_root.rglob(img_path.name))
+                    if not p.name.startswith("._") and Path(*p.parts[-2:]) == tail
+                ]
                 found = matches[0] if matches else None
             if found is None:
-                matches = list(dataset_root.rglob(img_path.name))
+                matches = [p for p in sorted(dataset_root.rglob(img_path.name)) if not p.name.startswith("._")]
                 found = matches[0] if matches else None
             if found is None:
                 raise FileNotFoundError(f"Image {raw_img!r} not found under {dataset_root}")
@@ -299,6 +329,13 @@ def run_pilot(args: argparse.Namespace) -> None:
         cache_dir=out_dir / "_dataset_cache",
     )
     scenes = load_pilot_scenes(dataset_root, args.split, smoke_scenes=args.smoke_scenes)
+    shard_idx = int(args.scene_shard_index)
+    shard_count = int(args.scene_shard_count)
+    if shard_count < 1 or not (0 <= shard_idx < shard_count):
+        raise ValueError(f"Invalid shard ({shard_idx}/{shard_count}); require 0 <= index < count.")
+    if shard_count > 1:
+        scenes = [s for idx, s in enumerate(scenes) if idx % shard_count == shard_idx]
+        logger.info("Running shard %d/%d (%d scenes).", shard_idx, shard_count, len(scenes))
     sigmas = [float(x) for x in args.sigmas.split(",") if x.strip()]
     drop_rates = [float(x) for x in args.drop_rates.split(",") if x.strip()]
     arms = _build_arm_specs(
@@ -310,6 +347,13 @@ def run_pilot(args: argparse.Namespace) -> None:
 
     records_path = out_dir / "pilot_records.jsonl"
     existing_records, done_keys = _load_existing_keys(records_path) if args.resume else ([], set())
+    if args.evaluate_only:
+        report = evaluate_pilot_records(existing_records)
+        (out_dir / "pilot_summary.json").write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
+        md = render_pilot_markdown(report)
+        (out_dir / "pilot_report.md").write_text(md, encoding="utf-8")
+        logger.info("\n%s", md)
+        return
     if not args.resume and records_path.exists():
         raise FileExistsError(f"{records_path} already exists; pass --resume or use a new --output-dir.")
 
@@ -390,6 +434,7 @@ def run_pilot(args: argparse.Namespace) -> None:
                     if arm["temperature"] > 0.0:
                         gen_kwargs["temperature"] = float(arm["temperature"])
                         gen_kwargs["top_p"] = 1.0
+                        gen_kwargs["top_k"] = 0
                         torch.manual_seed(seed & 0xFFFFFFFF)
                         if torch.cuda.is_available():
                             torch.cuda.manual_seed_all(seed & 0xFFFFFFFF)
@@ -464,6 +509,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--smoke-scenes", type=int, default=None, help="Balanced N-scene subset for 5-min calibration."
     )
     parser.add_argument("--include-full-logit-ablation", action="store_true")
+    parser.add_argument("--scene-shard-index", type=int, default=0)
+    parser.add_argument("--scene-shard-count", type=int, default=1)
+    parser.add_argument("--evaluate-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
     return parser.parse_args(argv)
 
