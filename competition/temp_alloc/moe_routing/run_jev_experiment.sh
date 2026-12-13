@@ -16,14 +16,30 @@ DS_CACHE="/tmp/dataset_cache"
 
 mkdir -p "${OUT_ROOT}" "${WORK_DIR}" "${IMG_DIR}" "${DS_CACHE}"
 
+# Pre-populate resized training images in IMG_DIR so resumed JSONL image paths always exist
+python3 - <<PY
+from pathlib import Path
+from competition.temp_alloc.moe_routing.build_rollout_bank import _ensure_dataset_extracted
+from competition.temp_alloc.moe_routing.jev_pipeline import DEFAULT_JEV_IMAGE_SIZE, _prepare_resized_image
+from competition.temp_alloc.moe_routing.run_pilot import load_pilot_scenes
+
+ds_root = _ensure_dataset_extracted(
+    dataset_dir=None, dataset_archive=None, download_hf_dataset=True, cache_dir=Path("${DS_CACHE}")
+)
+img_dir = Path("${IMG_DIR}")
+for sp in ("orchestrator_train", "orchestrator_dev_val", "confirmatory", "ood_transfer", "kubricount_transfer"):
+    for s in load_pilot_scenes(ds_root, sp):
+        _prepare_resized_image(s["image_path"], img_dir, s["scene_id"], DEFAULT_JEV_IMAGE_SIZE)
+print("Prepared resized Jev images in", img_dir)
+PY
+
 resolve_adapter_dir() {
   local base_dir="$1"
   if [ -f "${base_dir}/adapter_config.json" ]; then
     echo "${base_dir}"
     return 0
   fi
-  local latest
-  latest=$(python3 -c "
+  python3 -c "
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
 cands = sorted(
@@ -33,12 +49,11 @@ cands = sorted(
 if not cands:
     raise SystemExit(f'No adapter_config.json found under {root}')
 print(cands[-1])
-" "${base_dir}")
-  echo "${latest}"
+" "${base_dir}"
 }
 
 # 0. Evaluate Base Qwen3-VL-4B-Instruct Jev (dev_val + 190 held-out, 3 seeds)
-if [ ! -f "${OUT_ROOT}/eval_base/jev_eval_summary.json" ]; then
+if [ ! -f "${OUT_ROOT}/eval_base/base_jev_k${K_CAP}_eval_summary.json" ]; then
   python3 -m competition.temp_alloc.moe_routing.jev_pipeline eval \
     --label "base_jev_k${K_CAP}" \
     --rollout-bank "${BANK_JSONL}" \
@@ -51,7 +66,9 @@ if [ ! -f "${OUT_ROOT}/eval_base/jev_eval_summary.json" ]; then
 fi
 
 # 1. Round 1: Sample G=8 completions per scene on orchestrator_train (N=240)
-if [ ! -f "${WORK_DIR}/round1_train.jsonl" ]; then
+if [ -f "${OUT_ROOT}/round1_train.jsonl" ]; then
+  cp "${OUT_ROOT}/round1_train.jsonl" "${WORK_DIR}/round1_train.jsonl"
+else
   python3 -m competition.temp_alloc.moe_routing.jev_pipeline sample \
     --rollout-bank "${BANK_JSONL}" \
     --split orchestrator_train \
@@ -73,8 +90,8 @@ if [ ! -f "${OUT_ROOT}/round1_ckpt/adapter_config.json" ]; then
   rm -rf "${WORK_DIR}/round1_run"
   torchrun --nproc_per_node=1 scripts/training/grpo/offline.py \
     "${CFG}" \
-    --dataset "${WORK_DIR}/round1_train.jsonl" \
-    --output_dir "${WORK_DIR}/round1_run"
+    "--dataset=${WORK_DIR}/round1_train.jsonl" \
+    "--output_dir=${WORK_DIR}/round1_run"
   ADAPTER_DIR=$(resolve_adapter_dir "${WORK_DIR}/round1_run")
   mkdir -p "${OUT_ROOT}/round1_ckpt"
   cp -r "${ADAPTER_DIR}/"* "${OUT_ROOT}/round1_ckpt/"
@@ -83,7 +100,7 @@ if [ ! -f "${OUT_ROOT}/round1_ckpt/adapter_config.json" ]; then
 fi
 
 # Evaluate Round 1 checkpoint
-if [ ! -f "${OUT_ROOT}/eval_round1/jev_eval_summary.json" ]; then
+if [ ! -f "${OUT_ROOT}/eval_round1/grpo_r1_jev_k${K_CAP}_eval_summary.json" ]; then
   python3 -m competition.temp_alloc.moe_routing.jev_pipeline eval \
     --label "grpo_r1_jev_k${K_CAP}" \
     --adapter-path "${OUT_ROOT}/round1_ckpt" \
@@ -97,7 +114,9 @@ if [ ! -f "${OUT_ROOT}/eval_round1/jev_eval_summary.json" ]; then
 fi
 
 # 3. Round 2: On-policy re-sampling from Round 1 checkpoint (G=8), pooled with Round 1 (G=16)
-if [ ! -f "${WORK_DIR}/round2_only.jsonl" ]; then
+if [ -f "${OUT_ROOT}/round2_only.jsonl" ]; then
+  cp "${OUT_ROOT}/round2_only.jsonl" "${WORK_DIR}/round2_only.jsonl"
+else
   python3 -m competition.temp_alloc.moe_routing.jev_pipeline sample \
     --adapter-path "${OUT_ROOT}/round1_ckpt" \
     --rollout-bank "${BANK_JSONL}" \
@@ -105,13 +124,14 @@ if [ ! -f "${WORK_DIR}/round2_only.jsonl" ]; then
     --k-cap "${K_CAP}" \
     --lambda-compute "${LAMBDA_COMPUTE}" \
     --group-size 8 \
-    --temperature 0.90 \
+    --temperature 0.95 \
     --seed 142 \
     --download-hf-dataset \
     --dataset-cache-dir "${DS_CACHE}" \
     --image-cache-dir "${IMG_DIR}" \
     --output-jsonl "${WORK_DIR}/round2_only.jsonl"
   cp "${WORK_DIR}/round2_only.jsonl" "${OUT_ROOT}/round2_only.jsonl"
+  cp "${WORK_DIR}/round2_only.stats.json" "${OUT_ROOT}/round2_only.stats.json" 2>/dev/null || true
 fi
 
 python3 -m competition.temp_alloc.moe_routing.jev_pipeline merge-grpo \
@@ -124,10 +144,10 @@ if [ ! -f "${OUT_ROOT}/round2_ckpt/adapter_config.json" ]; then
   rm -rf "${WORK_DIR}/round2_run"
   torchrun --nproc_per_node=1 scripts/training/grpo/offline.py \
     "${CFG}" \
-    --dataset "${WORK_DIR}/round2_pooled.jsonl" \
-    --output_dir "${WORK_DIR}/round2_run" \
-    --num_train_epochs 2.0 \
-    --gradient_accumulation_steps 16
+    "--dataset=${WORK_DIR}/round2_pooled.jsonl" \
+    "--output_dir=${WORK_DIR}/round2_run" \
+    "--num_train_epochs=2.0" \
+    "--gradient_accumulation_steps=16"
   ADAPTER_DIR=$(resolve_adapter_dir "${WORK_DIR}/round2_run")
   mkdir -p "${OUT_ROOT}/round2_ckpt"
   cp -r "${ADAPTER_DIR}/"* "${OUT_ROOT}/round2_ckpt/"
@@ -136,7 +156,7 @@ if [ ! -f "${OUT_ROOT}/round2_ckpt/adapter_config.json" ]; then
 fi
 
 # 5. Evaluate Round 2 checkpoint across dev_val + all 190 untouched held-out scenes (3 seeds)
-if [ ! -f "${OUT_ROOT}/eval_round2/jev_eval_summary.json" ]; then
+if [ ! -f "${OUT_ROOT}/eval_round2/grpo_r2_jev_k${K_CAP}_eval_summary.json" ]; then
   python3 -m competition.temp_alloc.moe_routing.jev_pipeline eval \
     --label "grpo_r2_jev_k${K_CAP}" \
     --adapter-path "${OUT_ROOT}/round2_ckpt" \
