@@ -33,6 +33,27 @@ for sp in ("orchestrator_train", "orchestrator_dev_val", "confirmatory", "ood_tr
 print("Prepared resized Jev images in", img_dir)
 PY
 
+make_runtime_cfg() {
+  local base_cfg="$1"
+  local out_cfg="$2"
+  local ds_path="$3"
+  local out_dir="$4"
+  local epochs="$5"
+  local grad_accum="$6"
+  python3 - "$base_cfg" "$out_cfg" "$ds_path" "$out_dir" "$epochs" "$grad_accum" <<'PYEOF'
+import sys, yaml
+base_cfg, out_cfg, ds_path, out_dir, epochs, grad_accum = sys.argv[1:]
+with open(base_cfg) as f:
+    cfg = yaml.safe_load(f)
+cfg["dataset"] = [ds_path]
+cfg["output_dir"] = out_dir
+cfg["num_train_epochs"] = float(epochs)
+cfg["gradient_accumulation_steps"] = int(grad_accum)
+with open(out_cfg, "w") as f:
+    yaml.safe_dump(cfg, f, sort_keys=False)
+PYEOF
+}
+
 resolve_adapter_dir() {
   local base_dir="$1"
   if [ -f "${base_dir}/adapter_config.json" ]; then
@@ -88,10 +109,8 @@ fi
 # 2. Round 1: Stock White Circle Halo Offline GRPO (VLM, PEFT LoRA, kl_beta=0.04)
 if [ ! -f "${OUT_ROOT}/round1_ckpt/adapter_config.json" ]; then
   rm -rf "${WORK_DIR}/round1_run"
-  torchrun --nproc_per_node=1 scripts/training/grpo/offline.py \
-    "${CFG}" \
-    "--dataset=${WORK_DIR}/round1_train.jsonl" \
-    "--output_dir=${WORK_DIR}/round1_run"
+  make_runtime_cfg "${CFG}" "${WORK_DIR}/round1_cfg.yaml" "${WORK_DIR}/round1_train.jsonl" "${WORK_DIR}/round1_run" 2.0 16
+  torchrun --nproc_per_node=1 scripts/training/grpo/offline.py "${WORK_DIR}/round1_cfg.yaml"
   ADAPTER_DIR=$(resolve_adapter_dir "${WORK_DIR}/round1_run")
   mkdir -p "${OUT_ROOT}/round1_ckpt"
   cp -r "${ADAPTER_DIR}/"* "${OUT_ROOT}/round1_ckpt/"
@@ -142,12 +161,8 @@ cp "${WORK_DIR}/round2_pooled.jsonl" "${OUT_ROOT}/round2_pooled.jsonl"
 # 4. Round 2: Single clean Halo Offline GRPO PEFT LoRA anchored directly to base Qwen3-VL-4B-Instruct
 if [ ! -f "${OUT_ROOT}/round2_ckpt/adapter_config.json" ]; then
   rm -rf "${WORK_DIR}/round2_run"
-  torchrun --nproc_per_node=1 scripts/training/grpo/offline.py \
-    "${CFG}" \
-    "--dataset=${WORK_DIR}/round2_pooled.jsonl" \
-    "--output_dir=${WORK_DIR}/round2_run" \
-    "--num_train_epochs=2.0" \
-    "--gradient_accumulation_steps=16"
+  make_runtime_cfg "${CFG}" "${WORK_DIR}/round2_cfg.yaml" "${WORK_DIR}/round2_pooled.jsonl" "${WORK_DIR}/round2_run" 2.0 16
+  torchrun --nproc_per_node=1 scripts/training/grpo/offline.py "${WORK_DIR}/round2_cfg.yaml"
   ADAPTER_DIR=$(resolve_adapter_dir "${WORK_DIR}/round2_run")
   mkdir -p "${OUT_ROOT}/round2_ckpt"
   cp -r "${ADAPTER_DIR}/"* "${OUT_ROOT}/round2_ckpt/"
