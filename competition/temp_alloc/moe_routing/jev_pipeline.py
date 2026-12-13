@@ -151,6 +151,25 @@ def _generate_jev_completions(
     return texts
 
 
+
+def _resolve_rollout_bank(bank_arg: str, cache_dir: Path) -> Path:
+    local = Path(bank_arg)
+    if local.is_file():
+        return local
+    if "/" in bank_arg and not bank_arg.startswith(("/", ".")):
+        from huggingface_hub import hf_hub_download  # noqa: PLC0415
+
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        downloaded = hf_hub_download(
+            repo_id=bank_arg,
+            filename="rollout_bank.jsonl",
+            repo_type="dataset",
+            local_dir=str(cache_dir),
+        )
+        return Path(downloaded)
+    raise FileNotFoundError(f"Rollout bank not found locally or as HF dataset repo: {bank_arg}")
+
+
 def cmd_sample(args: argparse.Namespace) -> None:
     from PIL import Image  # noqa: PLC0415
 
@@ -164,7 +183,7 @@ def cmd_sample(args: argparse.Namespace) -> None:
         download_hf_dataset=bool(args.download_hf_dataset),
         cache_dir=Path(args.dataset_cache_dir),
     )
-    bank = load_rollout_bank(Path(args.rollout_bank))
+    bank = load_rollout_bank(_resolve_rollout_bank(args.rollout_bank, Path(getattr(args, 'dataset_cache_dir', '/tmp/dataset_cache'))))
     scenes = load_pilot_scenes(dataset_root, args.split)
     model, processor = _load_jev_model(args.model, args.adapter_path)
 
@@ -289,7 +308,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
         download_hf_dataset=bool(args.download_hf_dataset),
         cache_dir=Path(args.dataset_cache_dir),
     )
-    bank = load_rollout_bank(Path(args.rollout_bank))
+    bank = load_rollout_bank(_resolve_rollout_bank(args.rollout_bank, Path(getattr(args, 'dataset_cache_dir', '/tmp/dataset_cache'))))
     model, processor = _load_jev_model(args.model, args.adapter_path)
 
     summary: dict[str, Any] = {
@@ -486,7 +505,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
 
 
 def cmd_calibrate(args: argparse.Namespace) -> None:
-    bank = load_rollout_bank(Path(args.rollout_bank))
+    bank = load_rollout_bank(_resolve_rollout_bank(args.rollout_bank, Path(getattr(args, 'dataset_cache_dir', '/tmp/dataset_cache'))))
     for k_cap in (5, 16):
         res = calibrate_lambda_on_dev(bank, split=args.split, k_cap=k_cap, route_arm=args.route_arm)
         print(json.dumps(res, indent=2))
