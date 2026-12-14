@@ -14,25 +14,22 @@ DS_CACHE="/tmp/dataset_cache"
 
 mkdir -p "${OUT_ROOT}" "${WORK_DIR}" "${IMG_DIR}" "${DS_CACHE}"
 
-# 1. Build full-spectrum counterfactual Offline GRPO dataset with unbiased U-statistic E[SLE(K)]
-if [ -f "${OUT_ROOT}/cf_train.jsonl" ]; then
-  cp "${OUT_ROOT}/cf_train.jsonl" "${WORK_DIR}/cf_train.jsonl"
-else
-  python3 -m competition.temp_alloc.moe_routing.jev_pipeline build-counterfactual \
-    --rollout-bank "${BANK_JSONL}" \
-    --base-rollout-jsonl "${BASE_ROLLOUT_JSONL}" \
-    --split orchestrator_train \
-    --k-cap "${K_CAP}" \
-    --lambda-compute "${LAMBDA_COMPUTE}" \
-    --n-boot 128 \
-    --seed 42 \
-    --download-hf-dataset \
-    --dataset-cache-dir "${DS_CACHE}" \
-    --image-cache-dir "${IMG_DIR}" \
-    --output-jsonl "${WORK_DIR}/cf_train.jsonl"
-  cp "${WORK_DIR}/cf_train.jsonl" "${OUT_ROOT}/cf_train.jsonl"
-  cp "${WORK_DIR}/cf_train.stats.json" "${OUT_ROOT}/cf_train.stats.json" 2>/dev/null || true
-fi
+# 1. Build full-spectrum counterfactual Offline GRPO dataset (also populates /tmp/jev_images)
+python3 -m competition.temp_alloc.moe_routing.jev_pipeline build-counterfactual \
+  --rollout-bank "${BANK_JSONL}" \
+  --base-rollout-jsonl "${BASE_ROLLOUT_JSONL}" \
+  --split orchestrator_train \
+  --k-cap "${K_CAP}" \
+  --lambda-compute "${LAMBDA_COMPUTE}" \
+  --n-boot 128 \
+  --seed 42 \
+  --download-hf-dataset \
+  --dataset-cache-dir "${DS_CACHE}" \
+  --image-cache-dir "${IMG_DIR}" \
+  --output-jsonl "${WORK_DIR}/cf_train.jsonl"
+cp "${WORK_DIR}/cf_train.jsonl" "${OUT_ROOT}/cf_train.jsonl"
+cp "${WORK_DIR}/cf_train.stats.json" "${OUT_ROOT}/cf_train.stats.json" 2>/dev/null || true
+ls -1 "${IMG_DIR}" | wc -l
 
 # 2. Write runtime Halo Offline GRPO YAML (z_norm advantages, kl_beta=0.02, 3 epochs, save every epoch)
 python3 - "${CFG}" "${WORK_DIR}/cf_cfg.yaml" "${WORK_DIR}/cf_train.jsonl" "${WORK_DIR}/cf_run" <<'PYEOF'

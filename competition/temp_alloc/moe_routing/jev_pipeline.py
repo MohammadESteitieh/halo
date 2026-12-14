@@ -631,30 +631,30 @@ def cmd_build_counterfactual(args: argparse.Namespace) -> None:
     k_cap = int(args.k_cap)
     if k_cap == 16:
         grid = [
-            ("easy", 0.98),
-            ("easy", 0.90),
+            ("low", 0.98),
+            ("low", 0.90),
             ("medium", 0.82),
             ("medium", 0.70),
             ("medium", 0.52),
-            ("hard", 0.35),
-            ("hard", 0.15),
-            ("hard", 0.02),
+            ("high", 0.35),
+            ("high", 0.15),
+            ("high", 0.02),
         ]
     elif k_cap == 5:
         grid = [
-            ("easy", 0.95),
-            ("easy", 0.75),
+            ("low", 0.95),
+            ("low", 0.75),
             ("medium", 0.55),
-            ("hard", 0.35),
-            ("hard", 0.10),
+            ("high", 0.35),
+            ("high", 0.10),
         ]
     else:
         grid = [
-            ("easy", 0.98),
+            ("low", 0.98),
             ("medium", 0.75),
             ("medium", 0.50),
-            ("hard", 0.25),
-            ("hard", 0.02),
+            ("high", 0.25),
+            ("high", 0.02),
         ]
 
     rng = random.Random(int(args.seed))
