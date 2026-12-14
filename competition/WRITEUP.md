@@ -1,94 +1,204 @@
-# RL semantic tool orchestrator and synthesizer for 3D and 2D VLM counting
+# One MoE Contains the Wisdom of the Crowd
 
 Team lead: @MohammadESteitieh
 
-## What we did and why
+> **TL;DR:** A single Mixture-of-Experts (MoE) model already contains a "wisdom of the crowd." By keeping decoding greedy and adding a small, fixed random bias to the router logits on each pass, every forward pass recruits a slightly different subset of experts. Taking the median across these internal sub-networks cuts counting error on 190 held-out 2D and 3D visual counting tasks by **26.9%** compared to standard temperature sampling (drawing multiple answers by adding randomness to output tokens; `p < 0.001`) and **32.7%** compared to a single greedy pass (`p < 0.001`). On unseen container and object geometries (out-of-distribution tests), standard temperature sampling makes error **49.7% worse** than greedy decoding, while router perturbation reduces it by **48.6%** (`p < 0.001`). We then post-train a lightweight 4B visual **decision model** with offline GRPO to inspect each image up front and choose how many internal passes to run, spending fewer passes on easy tasks and scaling up on hard ones. We believe this approach could be used as a form of adaptive thinking on problems where model diversity is needed under strict compute and memory constraints.
 
-Vision-language models show large bias and variance when queried for direct integer counts of dense 3D objects, and scalar temperature selection cannot erase a 2.64x systematic undercount. We built a 520-scene disjoint benchmark pairing 330 Blender 4.3 3D jars with 190 KubriCount 2D scenes. We progressed from Phase 3 causal temperature sweeps and Phase 4 scalar temperature RL to a Phase 5 Halo Async-GRPO semantic tool orchestrator and generative synthesizer on `Qwen/Qwen3-4B-Instruct-2507` querying frozen `Qwen/Qwen3-VL-30B-A3B-Instruct`.
+---
 
-## Method
+## 1. What we did and why
 
-1. Benchmark construction. Six procedural 3D jar geometries with analytical signed-distance containment cover `preflight`, `dev_pilot`, `dev_val`, `confirmatory`, `ood_transfer`, and `halo_train`, paired with 190 disjoint KubriCount scenes across 120 `kubri_train`, 20 `kubri_dev_val`, and 50 `kubricount_transfer`. Every image is a metadata-stripped 768x768 RGB PNG verified with [verify_dataset.py](temp_alloc/renderer/verify_dataset.py) and [audit_near_duplicates.py](temp_alloc/analysis/audit_near_duplicates.py). Across all 520 scenes and 45,600 train-versus-held-out pairs, we verified 520 unique SHA-256 hashes, 330 unique Blender seeds, 190 unique KubriCount source scenes, zero PNG metadata chunks, and zero perceptual near-duplicates at full-frame or center-crop RGB cosine `>= 0.99`, with maximum center-crop cosine `0.8159` on 3D jars and `0.6416` on KubriCount in [leakage_and_neardup_audit.json](results/phase5/leakage_and_neardup_audit.json).
-2. Phase 3 empirical sweeps and Phase 4 scalar temperature RL. Seven H100 BF16 stages totaled 15,940 real VLM calls across `Qwen/Qwen3-VL-30B-A3B-Instruct` and `google/gemma-4-26B-A4B-it`. We then trained 162 Async-GRPO steps on `temperature_allocation` in [environment.py](temp_alloc/halo_env/environment.py) and ran a clean Stage 0 KubriCount rerun fixing the `target_description` prompt confound.
-3. Phase 5 semantic tool orchestrator. In [orchestrator_env.py](temp_alloc/halo_env/orchestrator_env.py), a LoRA policy on `Qwen/Qwen3-4B-Instruct-2507` with `r = 32`, `alpha = 64`, and `q/k/v/o/gate/up/down_proj` receives domain context, prior tool calls, guesses, and logprob confidence telemetry without raw images. On each turn it selects among five Stage-A-validated v2 tools (`direct`, `volumetric_cot`, `packing_geometry_cot`, `grid_subcount`, `verify_recount`) and sampling temperature up to `T_cap = 0.8`, or stops and outputs a synthesized `final_count`. Training ran on 240 balanced scenes, 120 jars and 120 KubriCount, for 432 Halo Async-GRPO steps and 1,872 rollouts.
+We study **2D and 3D visual counting tasks**: estimating how many objects appear in an image, such as jellybeans packed inside an occluded 3D glass jar or cluttered objects arranged in a 2D pile. When a vision-language model (VLM) answers these tasks in a single deterministic pass, its estimates have high variance. The usual fix is **temperature sampling**, which runs the model multiple times with output randomness and takes the median. The problem is that token-level randomness mostly changes phrasing without introducing true diversity to the guesses. On 3D tasks with unseen container shapes and object layouts, we find that temperature sampling actually *increases* error by **49.7%** over a greedy pass.
 
-## Results
+Sparse MoE models offer an architectural alternative. Because each MoE layer routes every token to a fraction of its experts, a single set of weights already contains many distinct expert combinations. We test two ideas on our 2D and 3D counting benchmark:
 
-### Phase 3 sweeps and Phase 4 temperature RL with clean Stage 0
+1. **Internal MoE crowds:** Instead of sampling output tokens, keep decoding strictly greedy (`T = 0`) and give each virtual crowd member a small, persistent Gaussian bias on its MoE router logits. Each pass becomes a sub-network whose errors partially cancel under median aggregation analogous to what happens in wisdom of the crowd in people and agent swarms. This is achieved without retraining the model or loading multiple models into memory.
+2. **Adaptive crowd sizing via decision models:** Easy counting tasks only need a single greedy pass, while more difficult tasks (typically denser packings) benefit from larger ensembles. We train a 4B visual **decision model** via offline GRPO to look at the image and the prompt first to estimate task difficulty and then allocate the number of experts, the "crowd", per input.
 
-- On `N = 100` confirmatory 3D jars, Phase 3 `opt_5d` reached `0.167864` SLE, beating `5_greedy` at `0.171229` with `p_Holm = 0.03738` and `1_greedy` at `0.172059` with `p_Holm = 0.01864`, while remaining inconclusive against `tuned_1d` at `0.169287` and `p = 0.6949`. Global undercounting bias `b_hat = -0.42150` caused `94.9%` of direct-integer MSE at `T = 0.0`.
-- Phase 4 Halo Async-GRPO ran 162 steps in `55.3` minutes and lowered confirmatory SLE from `0.174824` to `0.172598`, diff `-0.002226` at permutation `p = 0.0630`, and OOD SLE from `0.118606` to `0.117513`, still trailing static `5_greedy` at `0.171229`.
-- Fixing only `target_description` in clean Stage 0 KubriCount dropped fallback rate from `98.0%` to `6.0%` and raised valid VLM calls from `4.4%` to `94.27%`. Both `base_clean` at `0.063838` and Wilcoxon `p = 0.0030` and Phase 4 `trained_clean` at `0.064531` and Wilcoxon `p = 0.0166` beat `5_greedy_clean` at `0.068697`, while `trained_clean` trailed `base_clean` by `+0.000693` at `p = 0.0714` because Phase 4 trained only on jars.
+**How this differs from prior work:**
+- *One model instead of many:* Prior "wisdom of LLM crowds" papers (*Symbolic MoE*, 2025; *ThinkTank-ME*, 2026) combine answers from *separate* models. We elicit diversity from one MoE model, lowering the memory footprint.
+- *Router diversity instead of token randomness:* Prior single-model crowd studies (*Probing LLM World Models*, 2025) rely on output temperature sampling, where samples tend to repeat the same systematic errors. Persistent router perturbation at `T = 0` decorrelates those errors, most clearly on unseen visual geometries where temperature sampling fails.
 
-### Phase 5 semantic tool orchestrator across all three untouched splits
+**Potential applications:** We believe this approach could translate to applications where a single visual estimate is noisy but running swarms is too memory intensive. Examples of such settings could include: industrial quality inspections, warehouse inventory tallies, and agricultural yield estimations.
 
-Stage A ran 1,500 calls on `orchestrator_dev_val`. All five v2 tools reached `96%` to `100%` validity, `min_p = 0.05` degraded SLE by `+0.00395`, and `tile_zoom_4q` at 640 tokens scored `1.3375` SLE despite `90%` validity. Cross-strategy error correlation fell to `r = +0.4685` on jars and `r = -0.2398` on KubriCount for `vol_cot` versus `pack_v2`. Held-out tests falsified fixed 2-call `vol_cot -> verify_recount` at `0.046078` confirmatory, `0.026134` OOD, and `0.039369` KubriCount.
+---
 
-Stage D ran 432 Async-GRPO steps in `332.7` minutes with zero skipped updates and zero HTTP non-200 errors across `26,992` logged requests. Internal train-val reward peaked at `checkpoint-80` with `eval_reward = 0.697862`, `eval_sle = 0.030801`, and `eval_entropy = 0.006377`. Policy entropy then collapsed `8.7x` by step 160 to `0.000767` and ended at `0.000736` for `step-432`. Both adapters hold `252/252` non-zero `lora_B` tensors.
+## 2. Method
 
-| Split | Base SLE | `ckpt-80` SLE | `step-432` SLE | `5x_vol` SLE | `train_scalar_5x` SLE | `ckpt-80` vs Base | `ckpt-80` VLM tok vs `5x_vol` |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `confirmatory` (300 eps) | 0.039502 | 0.037355 | 0.036840 | 0.038521 | 0.012041 | -5.44% (`p = 0.6108`) | 343.1 vs 429.0 (-20.0%) |
-| `ood_transfer` (120 eps) | 0.036077 | 0.027326 | 0.023134 | 0.032235 | 0.027251 | -24.26% (BCa `[-0.0323, -0.0005]`) | 341.6 vs 434.5 (-21.4%) |
-| `kubricount_transfer` (150 eps) | 0.037318 | 0.032739 | 0.046226 | 0.035431 | 0.034902 | -12.27% (BCa `[-0.0176, -0.0005]`) | 328.0 vs 492.9 (-33.5%) |
+### 2.1 Persistent MoE Router Perturbation
 
-`checkpoint-80` beat both `base_controller` and static `5x_vol_cot_t07` across every split while cutting VLM completion tokens by `20.0%` to `33.5%`. On 3D jars, RL strengthened generative synthesis with `synth_delta = -0.024392` on confirmatory and `-0.020901` on OOD. On 2D KubriCount, `checkpoint-80` ranked first among all 11 arms. It removed all 10 premature 2-call false-agreement exits that scored `0.37585` SLE on base, and it ran a 5th `verify_recount` call on 54 high-disagreement scenes where Turn 1 to 4 `log10_std` was `0.1043` versus `0.0689` at Mann-Whitney U `p = 0.0006834`, achieving `0.01102` SLE on those scenes while keeping `fc/med = 1.0384`. Continuing RL to `step-432` pushed OOD to `0.023134`, `-35.88%` versus base, then leaked jar upward synthesis onto KubriCount at `fc/med = 1.1054` and `synth_delta = +0.012874`, a `+29.2%` regression versus `checkpoint-80` at Wilcoxon `p = 0.01134` and permutation `p = 0.0045`.
+We test the internal-crowd mechanism on `Qwen/Qwen3-VL-30B-A3B-Instruct`, a sparse MoE VLM with `128` experts per layer (`top_k = 8` experts active per token). To form a crowd of size $K$, we generate one Gaussian bias vector $b^{(\ell, m)}$ per MoE layer $\ell$ and crowd member $m$ before generation, scaled by a perturbation strength $\sigma = 0.30$ times the per-token standard deviation of the unperturbed router logits $z^{(\ell)}$. This bias is held throughout the pass.
 
-Full tables and statistical tests live in [RESULTS.md](RESULTS.md), [phase5/report.md](results/phase5/report.md), and [phase5/phase5_audit_summary.json](results/phase5/phase5_audit_summary.json). Reproducible Phase 5 figures generated via [plot_phase5.py](temp_alloc/analysis/plot_phase5.py) live in [phase5_heldout_comparison.png](results/phase5/phase5_heldout_comparison.png), [phase5_training_and_entropy.png](results/phase5/phase5_training_and_entropy.png), and [phase5_mechanism_audit.png](results/phase5/phase5_mechanism_audit.png).
+We then:
 
-### General capability regression check
+1. **Select experts:** pick the top-8 expert indices from $z^{(\ell)} + b^{(\ell, m)}$.
+2. **Compute weights:** calculate the softmax gating weights using the *original, unperturbed* logits $z^{(\ell)}$ on those 8 chosen experts.
 
-We evaluated base `Qwen/Qwen3-4B-Instruct-2507`, `checkpoint-80`, and `step-432` across `2,459` general items (`7,377` greedy `T = 0.0` runs, zero HTTP errors) in Vertex AI job `586730405655216128` via [eval_general_regression.py](temp_alloc/halo_env/eval_general_regression.py) and [general_regression_summary.json](results/phase5/general_regression_summary.json). On stratified MMLU across all 57 subjects (`1,140` items), `checkpoint-80` scored `70.96%` versus `71.05%` base (`-0.09 pp`, McNemar exact `p = 1.0000`, `step-432` `70.70%`). On full GSM8K (`1,319` items, `max_tokens = 768`), `checkpoint-80` scored `91.89%` versus `92.80%` base (`-0.91 pp`, McNemar exact `p = 0.0227`, `step-432` `92.12%`). Fourteen of 18 `checkpoint-80` GSM8K losses hit the `768`-token length cutoff, and accuracy on the `1,257` non-truncated items matched base within `-0.08 pp` (`95.94%` versus `96.02%`).
+All baselines share the exact same weights, 768x768 image resolution, and volumetric counting prompt. The final count is the **median** of the $K$ predictions.
 
-## How to reproduce
+### 2.2 Visual Decision Model via Offline GRPO
 
-1. Verify rendered datasets strictly:
+We use a multimodal **decision model** (`Qwen/Qwen3-VL-4B-Instruct` with LoRA rank `32`, alpha `64`), post-trained using **White Circle Halo's offline GRPO trainer** (run in vision-language model mode). The experiment runs with the following parameters.
+
+- **Decision interface:** Before running the 30B estimator, the 4B decision model inspects the image and the prompt and outputs a short JSON object containing a confidence score $c \in [0, 1]$.
+- **Crowd-size mapping:** Confidence maps deterministically to crowd size:
+  $$K(c) = \max\!\left(1,\; \left\lceil (1 - c) \cdot K_{\text{cap}} \right\rceil\right)$$
+  When $K(c) = 1$, we run one 30B pass. When $K(c) \ge 2$, we run $K(c)$ router-perturbed passes ($\sigma = 0.30, T = 0$) and take the median. We evaluate two budget caps: **$K_{\text{cap}} = 16$** (the number of disjoint 8-expert groups inside 128 experts) and **$K_{\text{cap}} = 5$** (matching our 5-pass baselines).
+- **Counterfactual offline GRPO training:** We build full-spectrum counterfactual action groups per training image spanning $K \in \{1, 2, 3, 5, 8, 11, 14, 16\}$ (for $K_{\text{cap}} = 16$) and $K \in \{1, 2, 3, 4, 5\}$ (for $K_{\text{cap}} = 5$). Each candidate crowd size is scored by its unbiased expected counting error minus a calibrated compute penalty. The penalty was calibrated strictly on validation.
+
+### 2.3 Benchmark and Metrics
+
+Our benchmark (`Riseify/halo-counting-orchestrator-520`) contains **520 unique visual counting tasks** across two domains: custom Blender 3D glass jars filled with jellybeans (330 tasks) and 2D cluttered object piles from `KubriCount` (190 tasks). An overlap and perceptual-hash audit confirmed zero shared items and zero near-duplicates across all 45,600 train-vs-test pairs.
+
+- **Training and validation:** `240` training tasks (`120` 3D jars + `120` 2D objects) and `50` validation tasks (`30` 3D + `20` 2D) used exclusively for hyperparameter tuning and checkpoint selection.
+- **Held-out test set (`190` tasks):** Never used during tuning or training, split into three groups to test both in-domain accuracy and generalization:
+  1. **In-domain 3D jars (`100` tasks):** Glass jars drawn from the same distribution as training.
+  2. **Out-of-distribution 3D jars (`40` tasks):** Unseen container shapes, fill levels, and object shapes absent from training.
+  3. **2D cluttered objects (`50` tasks):** `KubriCount` 2D object piles.
+
+**Metrics:**
+- **Mean SLE (Squared Log Error):** $(\log_{10} \hat{y} - \log_{10} y)^2$. Measures counting error relative to item count.
+- **MAE (Mean Absolute Error):** Average item-count error $|\hat{y} - y|$.
+- **Avg Calls:** Mean number of 30B passes per task.
+
+---
+
+## 3. Results
+
+### 3.1 Mechanism Pilot
+
+Before running the full benchmark, we tested router perturbation on the 50 validation tasks (`Modal`, 8x H100) against greedy decoding, temperature sampling, and an ablation for the noise parameter:
+
+| Method | Valid | Mean SLE ↓ | MAE ↓ | Takeaway |
+| --- | ---: | ---: | ---: | --- |
+| `1x Greedy` (`T=0`) | 100% | 0.03076 | 33.88 | High-variance single-pass baseline |
+| `5x Temp` (`T=0.7`) | 100% | 0.02507 | 32.84 | Standard token sampling |
+| **`5x Routed` ($\sigma=0.30$)** | **100%** | **0.02035** | **29.74** | **Best trade-off: -18.8% SLE vs. temp (`p = 0.019`), -33.8% vs. greedy** |
+| `5x Routed` ($\sigma=0.50$, weights perturbed) | 99.6% | 0.03225 | 32.94 | Perturbing softmax weights hurts (+23.7% worse than selection-only at same $\sigma$) |
+| `5x Routed` ($\sigma=1.00$) | 91.6% | 0.04093 | 33.73 | Excessive router noise breaks formatting and accuracy |
+
+**Result:** Keeping the weights unperturbed at $\sigma = 0.30$ preserves all valid outputs while beating temperature sampling. On this validation set, routing only the hardest 30% of tasks to 5 passes already matches full 5-pass accuracy at 56% fewer calls. This result motivates a visual decision model experiment for routing.
+
+---
+
+### 3.2 Part 1: Internal MoE Crowds on the Held-Out Test Set (`N = 190`)
+
+We evaluated all 480 train, validation, and test tasks up to $K = 16$ on NVIDIA H200s (published at `MESteitieh/halo-moe-jev-rollout-bank`). On the **190 held-out test tasks**:
+
+| Method | Avg 30B Calls ↓ | In-Domain 3D Jars (`N=100`) SLE ↓ | OOD 3D Jars (`N=40`) SLE ↓ | 2D Objects (`N=50`) SLE ↓ | **Overall (`N=190`) SLE ↓** | **Overall MAE ↓** |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1x Greedy` | 1.00 | 0.04349 | 0.02621 | 0.04085 | 0.03916 | 37.70 |
+| `5x Temp` (`T=0.7`) | 5.00 | 0.03436 | 0.03925 | 0.03696 | 0.03607 | 37.37 |
+| **`5x Routed` ($\sigma=0.30$)** | 5.00 | **0.02820** | **0.02115** | 0.03746 | **0.02915** | **32.67** |
+| **`16x Routed` ($\sigma=0.30$)** | 16.00 | **0.02691** | **0.02019** | **0.03023** | **0.02637** | **32.39** |
+
+![MoE Crowd Scaling across 190 held-out tasks](results/jev_moe_grpo/figures/fig1_moe_crowd_scaling.png)
+
+*Figure 1: Mean SLE as crowd size $K$ increases from 1 to 16 across the validation and held-out splits. Each curve shows how median error drops as more internal MoE sub-networks are aggregated.*
+
+**Main findings:**
+1. **Increased accuracy paired with increased efficiency:** At 5 passes per task, `5x Routed` reduces overall SLE by **19.2%** vs. `5x Temp` (`0.02915` vs. `0.03607`, paired Wilcoxon `p < 0.001`; exact `p = 0.00015`) and lowers MAE by **4.7 items** (`32.67` vs. `37.37`).
+2. **Gains persisted up to $K = 16$:** Scaling to 16 routed passes cuts overall SLE by **26.9%** vs. `5x Temp` (`p < 0.001`) and **32.7%** vs. `1x Greedy` (`p < 0.001`), adding another **19.3%** error reduction on 2D object piles over `5x Routed` (`p = 0.0056`).
+3. **Robustness under task shift:** On unseen 3D jar geometries (`N = 40`), temperature sampling degrades error by **+49.7%** over greedy (`0.03925` vs. `0.02621`). Persistent router crowds reverse this failure, cutting error by **46.1%** at $K = 5$ (`p < 0.001`) and **48.6%** at $K = 16$ (`p < 0.001`) relative to temperature sampling.
+
+---
+
+### 3.3 Part 2: Adaptive Crowd Sizing with the Decision Model (`N = 190` x 3 Seeds)
+
+We evaluate the 4B visual decision model before and after offline GRPO across all 190 held-out tasks (3 random seeds = 570 episodes per row). Checkpoints were selected strictly on the 50 validation tasks before inspecting held-out scores: Epoch 2 won for $K_{\text{cap}} = 16$ (`dev_val` SLE improved from `0.02119` to `0.01993`, beating fixed `5x Routed` `0.02035`), and Epoch 1 won for $K_{\text{cap}} = 5$ (`dev_val` SLE improved from `0.02177` to `0.02074`).
+
+| Method | Avg 30B Calls ↓ | In-Domain 3D Jars (`N=100`) SLE ↓ | OOD 3D Jars (`N=40`) SLE ↓ | 2D Objects (`N=50`) SLE ↓ | **Overall (`N=190`) SLE ↓** | **Overall MAE ↓** |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1x Greedy` (floor) | 1.00 | 0.04349 | 0.02621 | 0.04085 | 0.03916 | 37.70 |
+| `5x Temp` (`T=0.7`) | 5.00 | 0.03436 | 0.03925 | 0.03696 | 0.03607 | 37.37 |
+| `5x Routed` (fixed) | 5.00 | 0.02820 | 0.02115 | 0.03746 | 0.02915 | 32.67 |
+| `16x Routed` (ceiling) | 16.00 | 0.02691 | 0.02019 | 0.03023 | 0.02637 | 32.39 |
+| Base Decision Model ($K_{\text{cap}}=5$) | 1.83 | 0.03168 | 0.02385 | 0.03536 | 0.03100 | 34.12 |
+| **GRPO Decision Model ($K_{\text{cap}}=5$)** | **2.97** | **0.03048** | **0.02188** | 0.03808 | **0.03067** | **33.60** |
+| Base Decision Model ($K_{\text{cap}}=16$) | 3.58 | 0.03007 | 0.02192 | 0.03236 | 0.02896 | 33.36 |
+| **GRPO Decision Model ($K_{\text{cap}}=16$)** | **6.29** | **0.02801** | **0.02154** | 0.03666 | **0.02893** | **32.77** |
+
+![Accuracy vs. Compute Trade-Off on 190 Held-Out Tasks](results/jev_moe_grpo/figures/fig2_jev_pareto_frontier.png)
+
+*Figure 2: Mean SLE vs. average 30B MoE passes per task across all 190 held-out tasks (3 seeds). Both decision models beat temperature sampling and single-pass greedy decoding while operating far below the 16-pass compute ceiling.*
+
+![Held-Out Error Across In-Domain 3D Jars, Unseen 3D Jars, and 2D Objects](results/jev_moe_grpo/figures/fig3_heldout_domain_breakdown.png)
+
+*Figure 3: Per-domain held-out error across in-domain 3D jars, unseen 3D jars (OOD), and 2D cluttered objects.*
+
+**Main findings:**
+- **Modest significant gains:** Post-trained with White Circle Halo's offline GRPO trainer, the $K_{\text{cap}} = 16$ decision model reaches **0.02893 SLE** (`32.77` MAE) at `6.29` average calls, cutting error by **19.8%** vs. `5x Temp` (`p = 0.005`) and **26.1%** vs. `1x Greedy` (`p < 0.001`) while using **61% fewer passes** than `16x Routed`. The budget-capped $K_{\text{cap}} = 5$ model reaches **0.03067 SLE** (`33.60` MAE) at just `2.97` average calls, beating `5x Temp` by **15.0%** (`p = 0.030`) with **41% less compute**.
+- **Consistent improvement over the base decision model on 3D counting and validation:** On validation, GRPO improved SLE by **5.9%** for $K_{\text{cap}} = 16$ (`0.02119` to `0.01993`, beating fixed `5x Routed`) and **4.7%** for $K_{\text{cap}} = 5$ (`0.02177` to `0.02074`). Across all **held-out 3D jars**, GRPO cut error over the base decision model by **5.7%** for $K_{\text{cap}} = 16$ (`0.02774` to `0.02616`, including `-6.9%` in-domain) and **4.8%** for $K_{\text{cap}} = 5$ (`0.02944` to `0.02802`, including `-8.3%` on unseen OOD jars), while lowering 3D jar MAE by **6.2 items** compared to `5x Temp` (`48.22` to `42.02`). Across all held-out tasks, GRPO also lowered overall MAE in both caps (`33.36` to `32.77` and `34.12` to `33.60`).
+- **Learned difficulty-aware allocation:** Both GRPO models maintained **valid JSON** across all episodes and learned domain based routing from vision alone: the $K_{\text{cap}} = 16$ model allocates `7.02` passes to in-domain 3D jars and `7.40` passes to unseen 3D jars (`0%` single-pass), while dropping to `3.96` passes on 2D object tasks (`24%` routed directly to `K = 1`). Similarly, the $K_{\text{cap}} = 5$ model spends `3.30` to `3.55` passes on 3D jars vs. `1.86` passes on 2D objects.
+- **Trade-off vs. the base decision model:** Even before RL, the zero-shot 4B base decision model proved surprisingly strong (`0.02896` SLE at `3.58` calls for $K_{\text{cap}} = 16$). On the 190 held-out tasks, GRPO traded higher compute on 3D jars for sharper 3D accuracy (`-6.9%` in-domain SLE, `-0.59` overall MAE), while slightly under-allocating compute on the hardest 2D tasks.
+
+---
+
+## 4. How to reproduce
 
 ```bash
-python3 -m competition.temp_alloc.renderer.verify_dataset \
-  --benchmark-dir /path/to/benchmark \
-  --kubricount-dir /path/to/kubricount_transfer
+git clone https://github.com/MohammadESteitieh/halo.git
+cd halo
+git checkout exp/moe-routing-crowd
+
+# 1. Mechanism pilot on validation (50 tasks, 8x H100 via Modal):
+modal run competition/temp_alloc/compute/modal_moe_pilot.py \
+  --split orchestrator_dev_val --shard-count 8 \
+  --output-dir competition/results/moe_routing_stage0/dev_val_50
+
+# 2. Build the 480-task 30B rollout bank (or load public MESteitieh/halo-moe-jev-rollout-bank):
+python3 -m competition.temp_alloc.moe_routing.build_rollout_bank \
+  --num-workers 8 --k-route 16 --k-temp 5 --sigma-route 0.30 \
+  --download-hf-dataset --output-dir /outputs/rollout_bank --resume
+
+# 3. Build counterfactual offline GRPO training data (orchestrator_train only):
+python3 -m competition.temp_alloc.moe_routing.jev_pipeline build-counterfactual \
+  --rollout-bank MESteitieh/halo-moe-jev-rollout-bank \
+  --split orchestrator_train --k-cap 16 --lambda-compute 0.0015 --n-boot 128 \
+  --download-hf-dataset --output-jsonl /tmp/jev_k16_train.jsonl
+
+# 4. Train the 4B decision model LoRA with stock White Circle Halo offline GRPO
+#    (container: public.ecr.aws/whitecircle/halo:hopper-1.3.0):
+torchrun --nproc_per_node=1 scripts/training/grpo/offline.py \
+  competition/temp_alloc/configs/jev_offline_grpo_k16.yaml
+
+# 5. Evaluate the published LoRA adapter on all 190 held-out tasks (3 seeds, 1 GPU, ~5.5 min):
+python3 -m competition.temp_alloc.moe_routing.jev_pipeline eval \
+  --label halo_grpo_jev_k16 \
+  --model Qwen/Qwen3-VL-4B-Instruct \
+  --adapter-path MESteitieh/qwen3-vl-4b-jev-moe-router-lora \
+  --rollout-bank MESteitieh/halo-moe-jev-rollout-bank \
+  --k-cap 16 --lambda-compute 0.0015 --seeds 0,1,2 \
+  --download-hf-dataset --output-dir /tmp/halo_eval/jev_k16
 ```
 
-2. Build zero-overlap Phase 5 orchestrator JSONLs:
+---
 
-```bash
-python3 -m competition.temp_alloc.halo_env.orchestrator_dataset \
-  --benchmark-dir /path/to/benchmark \
-  --kubri-train-dir /path/to/kubri_train \
-  --kubri-dev-val-dir /path/to/kubri_dev_val \
-  --kubricount-transfer-dir /path/to/kubricount_transfer \
-  --output-dir /tmp/phase5_datasets
-```
+## 5. Third-party materials
 
-3. Run Phase 5 evaluation across three seeds with both vLLM servers active inside Halo 1.3.0:
+- **30B MoE VLM estimator:** `Qwen/Qwen3-VL-30B-A3B-Instruct` (HF rev `9c4b90e1e4ba969fd3b5378b57d966d725f1b86c`)
+- **4B VLM decision model:** `Qwen/Qwen3-VL-4B-Instruct` (HF rev `ebb281ec70b05090aa6165b016eac8ec08e71b17`)
+- **Earlier Phase 5 text-only baseline:** `Qwen/Qwen3-4B-Instruct-2507` (HF rev `cdbee75f17c01a7cc42f958dc650907174af0554`)
+- **2D counting dataset:** `liuchang666/KubriCount` (HF rev `74c5b85bc3119dadb689c40c485187372a42ece9`)
+- **3D jar renderer:** Blender `4.3.0` (packaged in `Riseify/halo-counting-orchestrator-520`)
+- **Post-training framework:** White Circle Halo `1.3.0` (commit `d18283633f241412d888c2d9a3c3858698be38bd`, `peft 0.22.0`, `transformers 5.24.1`)
 
-```bash
-python3 -m competition.temp_alloc.halo_env.eval_orchestrator \
-  --mode eval \
-  --dataset /tmp/phase5_datasets/confirmatory.jsonl \
-  --controller-url http://localhost:8000/v1 \
-  --controller-model Qwen/Qwen3-4B-Instruct-2507 \
-  --vlm-url http://localhost:8001/v1 \
-  --vlm-model Qwen/Qwen3-VL-30B-A3B-Instruct \
-  --output-dir /tmp/halo_eval/base \
-  --seeds 0 1 2
-```
+---
 
-For trained evaluation, serve `checkpoint-80` with `--enable-lora --lora-modules Qwen3-4B-orchestrator-ckpt80-lora=/path/to/adapter_dir`, pass `--controller-model Qwen3-4B-orchestrator-ckpt80-lora`, and write to a separate directory outside the repository. We verified this clean-checkout single-node 1x H100 reproduction end to end in Vertex AI job `586730405655216128` ([clean_repro_verification.json](results/phase5/clean_repro_verification.json)): dual-vLLM startup took `5.5` minutes, dataset preparation took `24` seconds, base 3-seed confirmatory took `7.2` minutes (`0.042572` SLE), and `checkpoint-80` took `7.3` minutes (`0.037035` SLE, `-13.01%`, 95% BCa `[-0.012059, -0.000553]`), totaling `20.3` minutes inside the 30-minute rerun budget with zero edits to the checkout tree. The published adapter lives at `https://huggingface.co/Riseify/qwen3-4b-counting-orchestrator-lora`, the 520-scene dataset at `https://huggingface.co/datasets/Riseify/halo-counting-orchestrator-520`, and the live static Space writeup at `https://huggingface.co/spaces/Riseify/halo-counting-orchestrator-writeup`.
+## 6. Platforms used
 
-## Third-party materials
+| Platform | Workload | Hardware | Compute / Calls |
+| --- | --- | --- | --- |
+| **Hugging Face Jobs** | 480-task 30B rollout bank + 4B decision model offline GRPO + 190-task 3-seed eval | 2x `h200x8` + `h200` | `21.2 H200-hrs` (`14.1` rollout bank / `9,360` passes + `7.1` GRPO & eval) |
+| **Modal** | Mechanism pilot (validation, 10 arms) | 8x H100 80GB | `2.71 H100-hrs`, `2,300` passes |
+| **Google Cloud (GCE & Vertex AI)** | Earlier Phase 3 to 5 baselines, leakage audit, and text-only RL reference | 1x H100 + 1x A100 Spot | `~9.5 GPU-hrs`, `39,775` passes |
+| **Hugging Face Hub & Spaces** | Public rollout dataset (`MESteitieh/halo-moe-jev-rollout-bank`), decision model LoRA (`MESteitieh/qwen3-vl-4b-jev-moe-router-lora`), static writeup Space | CPU / Static Space | Hosting & distribution |
+| **White Circle Halo** | Stock offline GRPO trainer (`scripts/training/grpo/offline.py`, vision-language mode) | Run on HF Jobs H200 | Training harness (`hopper-1.3.0`) |
 
-- `Qwen/Qwen3-4B-Instruct-2507`, Hugging Face Hub revision `cdbee75f17c01a7cc42f958dc650907174af0554`
-- `Qwen/Qwen3-VL-30B-A3B-Instruct`, Hugging Face Hub revision `9c4b90e1e4ba969fd3b5378b57d966d725f1b86c`
-- `google/gemma-4-26B-A4B-it`, Hugging Face Hub revision `4d7ae4984b7db7de8f8457170b3f1a419ee76d52`
-- `liuchang666/KubriCount`, Hugging Face Hub revision `74c5b85bc3119dadb689c40c485187372a42ece9`, level-1 `train`, `testA`, and `testB` splits
-- `openai/gsm8k`, Hugging Face Hub revision `740312add88f781978c0658806c59bc2815b9866`, `main` config, `test` split
-- `cais/mmlu`, Hugging Face Hub revision `c30699e8356da336a370243923dbaf21066bb9fe`, `all` config, `test` split
-- Blender `4.3.0` (`bpy 4.3.0`, Cycles renderer)
-- White Circle Halo `1.3.0` in `whitecircle/halo` at commit `d18283633f241412d888c2d9a3c3858698be38bd`, images `halo:hopper-1.3.0` and `halo:vllm-0.32.0-1.3.0`, `vllm 0.32.0`, `peft 0.22.0`, and Transformers `5.24.1`
+---
 
-## Platforms used
+## 7. Limits
 
-- Google Cloud Compute Engine `a3-highgpu-1g` with 1x NVIDIA H100 80GB Spot in `us-central1` executed all 7 Phase 3 BF16 vLLM stages totaling 15,940 calls and the 1,200-call CoT probe on `halo:vllm-0.32.0-1.3.0`.
-- Google Cloud Vertex AI Spot jobs paired 1x NVIDIA A100-SXM4-40GB on `a2-highgpu-1g` with `halo:hopper-1.3.0` and `sdpa` against 1x NVIDIA H100 80GB on `a3-highgpu-1g` with `halo:vllm-0.32.0-1.3.0`. Job `7047944515583213568` ran 162 Phase 4 steps in `55.3` minutes, job `3907422647306158080` ran Stage A and B, job `1579932453164810240` ran Stage C and 418 of 432 steps, job `8902468787920437248` ran 432 Phase 5 steps in `332.7` minutes plus `step-432` and `vol_verify` evals, job `6807819972169957376` ran clean Stage 0 in `2.1` minutes plus `checkpoint-80` 3-split eval in `14.3` minutes, and job `586730405655216128` ran the 7,377-item GSM8K and MMLU general regression audit plus clean-checkout confirmatory reproduction in `29.3` minutes total.
+- **Residual occlusion bias:** Internal MoE crowds reduce variance and moderate bias, but a "crowd" of unchanged estimators did not remove undercounting when objects are hidden behind other objects.
+- **Exploration sensitivity in offline RL:** On our 190 held-out tasks the zero-shot 4B base decision model already achieved strong efficiency (`3.58` calls), leaving narrower room for overall compute reduction beyond improved 3D jar accuracy. This improvement came at the cost of extra passes, as expected. 
+- **Single MoE architecture tested:** We tested one sparse MoE VLM and one 4B decision model. Generalization to other MoE architectures and other multimodal benchmarks remains future work.

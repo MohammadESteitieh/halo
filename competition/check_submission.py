@@ -146,9 +146,27 @@ def _check_command(command: str, field: str, root: Path) -> list[str]:
     elif words[1] == "competition/temp_alloc/halo_env/eval_orchestrator.py":
         arguments = words[2:]
         source = root / "competition/temp_alloc/halo_env/eval_orchestrator.py"
+    elif words[1:3] == ["-m", "competition.temp_alloc.moe_routing.jev_pipeline"]:
+        arguments = words[3:]
+        source = root / "competition/temp_alloc/moe_routing/jev_pipeline.py"
+        if not arguments or arguments[0] != "eval":
+            return [f"{field}: jev_pipeline evaluation command must invoke the 'eval' subcommand"]
+        errors = []
+        if "--output-dir" not in arguments:
+            errors.append(f"{field}: --output-dir is required")
+        else:
+            od = arguments[arguments.index("--output-dir") + 1]
+            if (root / od).resolve().is_relative_to(root):
+                errors.append(f"{field}: --output-dir must write outside the repository")
+        if "--seeds" in arguments:
+            raw_seeds = arguments[arguments.index("--seeds") + 1]
+            parsed_seeds = [int(s) for s in raw_seeds.split(",") if s.strip()]
+            if len(set(parsed_seeds)) < 3 or any(s < 0 for s in parsed_seeds):
+                errors.append(f"{field}: use at least three distinct nonnegative evaluation seeds")
+        return errors
     else:
         return [
-            f"{field}: checker supports this project's eval_controller or eval_orchestrator only; "
+            f"{field}: checker supports this project's eval_controller, eval_orchestrator, or jev_pipeline only; "
             "review this command manually"
         ]
     try:

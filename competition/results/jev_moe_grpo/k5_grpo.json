@@ -1,0 +1,343 @@
+{
+  "label": "cf_epoch1_jev_k5",
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "adapter_path": "/outputs/jev_k5_v6/ckpts/epoch1",
+  "k_cap": 5,
+  "lambda_compute": 0.0005,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "splits": {
+    "orchestrator_dev_val": {
+      "n_scenes": 50,
+      "n_episodes": 150,
+      "valid_rate": 1.0,
+      "mean_sle": 0.020745,
+      "median_sle": 0.009069,
+      "mae": 29.51,
+      "avg_k": 2.88,
+      "frac_k1": 0.08,
+      "mean_confidence": 0.554,
+      "mean_reward": -0.02098,
+      "per_seed": {
+        "0": {
+          "mean_sle": 0.022158,
+          "mae": 30.23,
+          "avg_k": 2.88
+        },
+        "1": {
+          "mean_sle": 0.019457,
+          "mae": 28.58,
+          "avg_k": 2.88
+        },
+        "2": {
+          "mean_sle": 0.020621,
+          "mae": 29.71,
+          "avg_k": 2.88
+        }
+      },
+      "contrasts": {
+        "vs_1x_greedy": {
+          "ctrl_mean_sle": 0.029448,
+          "ctrl_mae": 33.58,
+          "mean_diff": -0.008702,
+          "rel_change_pct": -29.55,
+          "ci_95": [
+            -0.020945,
+            0.000322
+          ],
+          "wilcoxon_p": 0.244943,
+          "w_l_t": "27W/19L/4T"
+        },
+        "vs_5x_temp_0.7": {
+          "ctrl_mean_sle": 0.024821,
+          "ctrl_mae": 32.56,
+          "mean_diff": -0.004075,
+          "rel_change_pct": -16.42,
+          "ci_95": [
+            -0.009574,
+            0.000971
+          ],
+          "wilcoxon_p": 0.253083,
+          "w_l_t": "27W/23L/0T"
+        },
+        "vs_5x_route_0.30": {
+          "ctrl_mean_sle": 0.020198,
+          "ctrl_mae": 29.77,
+          "mean_diff": 0.000547,
+          "rel_change_pct": 2.71,
+          "ci_95": [
+            -0.001085,
+            0.002394
+          ],
+          "wilcoxon_p": 0.693253,
+          "w_l_t": "26W/23L/1T"
+        },
+        "vs_16x_route_0.30": {
+          "ctrl_mean_sle": 0.017927,
+          "ctrl_mae": 29.01,
+          "mean_diff": 0.002818,
+          "rel_change_pct": 15.72,
+          "ci_95": [
+            0.000315,
+            0.005559
+          ],
+          "wilcoxon_p": 0.112009,
+          "w_l_t": "20W/29L/1T"
+        }
+      }
+    },
+    "confirmatory": {
+      "n_scenes": 100,
+      "n_episodes": 300,
+      "valid_rate": 1.0,
+      "mean_sle": 0.030476,
+      "median_sle": 0.01561,
+      "mae": 44.53,
+      "avg_k": 3.3,
+      "frac_k1": 0.0,
+      "mean_confidence": 0.457,
+      "mean_reward": -0.030764,
+      "per_seed": {
+        "0": {
+          "mean_sle": 0.03053,
+          "mae": 44.99,
+          "avg_k": 3.3
+        },
+        "1": {
+          "mean_sle": 0.030118,
+          "mae": 43.96,
+          "avg_k": 3.3
+        },
+        "2": {
+          "mean_sle": 0.03078,
+          "mae": 44.62,
+          "avg_k": 3.3
+        }
+      },
+      "contrasts": {
+        "vs_1x_greedy": {
+          "ctrl_mean_sle": 0.043487,
+          "ctrl_mae": 51.74,
+          "mean_diff": -0.013011,
+          "rel_change_pct": -29.92,
+          "ci_95": [
+            -0.020783,
+            -0.006252
+          ],
+          "wilcoxon_p": 0.000433,
+          "w_l_t": "65W/31L/4T"
+        },
+        "vs_5x_temp_0.7": {
+          "ctrl_mean_sle": 0.034358,
+          "ctrl_mae": 48.16,
+          "mean_diff": -0.003882,
+          "rel_change_pct": -11.3,
+          "ci_95": [
+            -0.009829,
+            0.00182
+          ],
+          "wilcoxon_p": 0.394517,
+          "w_l_t": "52W/44L/4T"
+        },
+        "vs_5x_route_0.30": {
+          "ctrl_mean_sle": 0.03003,
+          "ctrl_mae": 44.32,
+          "mean_diff": 0.000446,
+          "rel_change_pct": 1.48,
+          "ci_95": [
+            -0.001442,
+            0.002298
+          ],
+          "wilcoxon_p": 0.530095,
+          "w_l_t": "46W/48L/6T"
+        },
+        "vs_16x_route_0.30": {
+          "ctrl_mean_sle": 0.026911,
+          "ctrl_mae": 43.55,
+          "mean_diff": 0.003565,
+          "rel_change_pct": 13.25,
+          "ci_95": [
+            0.001091,
+            0.006065
+          ],
+          "wilcoxon_p": 0.003056,
+          "w_l_t": "35W/59L/6T"
+        }
+      }
+    },
+    "ood_transfer": {
+      "n_scenes": 40,
+      "n_episodes": 120,
+      "valid_rate": 1.0,
+      "mean_sle": 0.021883,
+      "median_sle": 0.010663,
+      "mae": 38.75,
+      "avg_k": 3.55,
+      "frac_k1": 0.0,
+      "mean_confidence": 0.417,
+      "mean_reward": -0.022202,
+      "per_seed": {
+        "0": {
+          "mean_sle": 0.024269,
+          "mae": 39.19,
+          "avg_k": 3.55
+        },
+        "1": {
+          "mean_sle": 0.020974,
+          "mae": 38.71,
+          "avg_k": 3.55
+        },
+        "2": {
+          "mean_sle": 0.020406,
+          "mae": 38.35,
+          "avg_k": 3.55
+        }
+      },
+      "contrasts": {
+        "vs_1x_greedy": {
+          "ctrl_mean_sle": 0.026213,
+          "ctrl_mae": 38.9,
+          "mean_diff": -0.004329,
+          "rel_change_pct": -16.52,
+          "ci_95": [
+            -0.012084,
+            0.003182
+          ],
+          "wilcoxon_p": 0.342503,
+          "w_l_t": "22W/16L/2T"
+        },
+        "vs_5x_temp_0.7": {
+          "ctrl_mean_sle": 0.039251,
+          "ctrl_mae": 48.38,
+          "mean_diff": -0.017368,
+          "rel_change_pct": -44.25,
+          "ci_95": [
+            -0.026189,
+            -0.009079
+          ],
+          "wilcoxon_p": 0.000559,
+          "w_l_t": "29W/10L/1T"
+        },
+        "vs_5x_route_0.30": {
+          "ctrl_mean_sle": 0.022652,
+          "ctrl_mae": 38.96,
+          "mean_diff": -0.000768,
+          "rel_change_pct": -3.39,
+          "ci_95": [
+            -0.004287,
+            0.002199
+          ],
+          "wilcoxon_p": 0.719987,
+          "w_l_t": "17W/21L/2T"
+        },
+        "vs_16x_route_0.30": {
+          "ctrl_mean_sle": 0.020189,
+          "ctrl_mae": 37.45,
+          "mean_diff": 0.001694,
+          "rel_change_pct": 8.39,
+          "ci_95": [
+            -0.001862,
+            0.005207
+          ],
+          "wilcoxon_p": 0.132635,
+          "w_l_t": "13W/25L/2T"
+        }
+      }
+    },
+    "kubricount_transfer": {
+      "n_scenes": 50,
+      "n_episodes": 150,
+      "valid_rate": 1.0,
+      "mean_sle": 0.03808,
+      "median_sle": 0.003827,
+      "mae": 7.62,
+      "avg_k": 1.86,
+      "frac_k1": 0.22,
+      "mean_confidence": 0.774,
+      "mean_reward": -0.038188,
+      "per_seed": {
+        "0": {
+          "mean_sle": 0.036529,
+          "mae": 7.12,
+          "avg_k": 1.86
+        },
+        "1": {
+          "mean_sle": 0.04006,
+          "mae": 8.05,
+          "avg_k": 1.86
+        },
+        "2": {
+          "mean_sle": 0.037651,
+          "mae": 7.7,
+          "avg_k": 1.86
+        }
+      },
+      "contrasts": {
+        "vs_1x_greedy": {
+          "ctrl_mean_sle": 0.040852,
+          "ctrl_mae": 8.66,
+          "mean_diff": -0.002772,
+          "rel_change_pct": -6.78,
+          "ci_95": [
+            -0.006826,
+            0.000979
+          ],
+          "wilcoxon_p": 0.286757,
+          "w_l_t": "21W/17L/12T"
+        },
+        "vs_5x_temp_0.7": {
+          "ctrl_mean_sle": 0.036962,
+          "ctrl_mae": 7.0,
+          "mean_diff": 0.001118,
+          "rel_change_pct": 3.02,
+          "ci_95": [
+            -0.001673,
+            0.004304
+          ],
+          "wilcoxon_p": 0.715829,
+          "w_l_t": "22W/22L/6T"
+        },
+        "vs_5x_route_0.30": {
+          "ctrl_mean_sle": 0.032559,
+          "ctrl_mae": 6.25,
+          "mean_diff": 0.005521,
+          "rel_change_pct": 16.96,
+          "ci_95": [
+            0.000419,
+            0.013917
+          ],
+          "wilcoxon_p": 0.080132,
+          "w_l_t": "18W/27L/5T"
+        },
+        "vs_16x_route_0.30": {
+          "ctrl_mean_sle": 0.030229,
+          "ctrl_mae": 6.04,
+          "mean_diff": 0.007851,
+          "rel_change_pct": 25.97,
+          "ci_95": [
+            0.000928,
+            0.019968
+          ],
+          "wilcoxon_p": 0.000745,
+          "w_l_t": "11W/30L/9T"
+        }
+      }
+    }
+  },
+  "heldout_190_overall": {
+    "n_episodes": 570,
+    "mean_sle": 0.030668,
+    "median_sle": 0.009504,
+    "mae": 33.6,
+    "avg_k": 2.97,
+    "frac_k1": 0.058,
+    "mean_reward": -0.030915,
+    "valid_rate": 1.0,
+    "greedy_mean_sle": 0.039157,
+    "route5_mean_sle": 0.029142,
+    "route16_mean_sle": 0.026369
+  }
+}
