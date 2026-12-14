@@ -340,28 +340,34 @@ def cmd_eval(args: argparse.Namespace) -> None:
         ctrl_maes: dict[str, list[float]] = {k: [] for k in ctrl_sles}
         per_seed_summary: dict[str, Any] = {}
 
+        greedy_cache: dict[str, list[str]] = {}
         for seed in seeds:
             seed_sles, seed_maes, seed_ks = [], [], []
             for idx, scene in enumerate(scenes):
                 sid = scene["scene_id"]
                 arm_map = bank[(split, sid)]
-                img_file = _prepare_resized_image(scene["image_path"], img_cache, sid, int(args.image_size))
-                with Image.open(img_file) as im:
-                    pil_img = im.convert("RGB")
+                if float(args.eval_temperature) <= 0.0 and sid in greedy_cache:
+                    txts = greedy_cache[sid]
+                else:
+                    img_file = _prepare_resized_image(scene["image_path"], img_cache, sid, int(args.image_size))
+                    with Image.open(img_file) as im:
+                        pil_img = im.convert("RGB")
 
-                # Greedy Jev inference for deterministic decision per scene (or slight T if requested)
-                txts = _generate_jev_completions(
-                    model,
-                    processor,
-                    pil_img,
-                    domain=scene["domain"],
-                    target_description=scene["target_description"],
-                    k_cap=int(args.k_cap),
-                    num_return_sequences=1,
-                    temperature=float(args.eval_temperature),
-                    max_new_tokens=int(args.max_new_tokens),
-                    seed=seed * 10000 + idx,
-                )
+                    # Greedy Jev inference for deterministic decision per scene (or slight T if requested)
+                    txts = _generate_jev_completions(
+                        model,
+                        processor,
+                        pil_img,
+                        domain=scene["domain"],
+                        target_description=scene["target_description"],
+                        k_cap=int(args.k_cap),
+                        num_return_sequences=1,
+                        temperature=float(args.eval_temperature),
+                        max_new_tokens=int(args.max_new_tokens),
+                        seed=seed * 10000 + idx,
+                    )
+                    if float(args.eval_temperature) <= 0.0:
+                        greedy_cache[sid] = txts
                 parsed = parse_jev_response(txts[0])
                 conf = parsed.confidence if (parsed.valid and parsed.confidence is not None) else 0.5
                 k_chosen = confidence_to_k(conf, k_cap=int(args.k_cap)) if parsed.valid else 1
@@ -557,6 +563,160 @@ def cmd_merge_grpo(args: argparse.Namespace) -> None:
         out_path,
     )
 
+
+
+def _expected_sle_u_stat(
+    arm_map: dict[str, list[dict[str, Any]]],
+    *,
+    k: int,
+    route_arm: str,
+    n_boot: int,
+    rng,
+) -> float:
+    from competition.temp_alloc.moe_routing.jev_router import aggregate_prediction, compute_sle
+
+    gt = float(arm_map["1x_greedy"][0]["true_count"])
+    if k <= 1:
+        pred = aggregate_prediction(arm_map["1x_greedy"])
+        return compute_sle(pred, gt)
+    route_rows = sorted(arm_map[route_arm], key=lambda r: int(r["agent_idx"]))
+    if k >= len(route_rows):
+        pred = aggregate_prediction(route_rows)
+        return compute_sle(pred, gt)
+    vals = []
+    for _ in range(n_boot):
+        sub = rng.sample(route_rows, k)
+        vals.append(compute_sle(aggregate_prediction(sub), gt))
+    return float(statistics.mean(vals))
+
+
+def cmd_build_counterfactual(args: argparse.Namespace) -> None:
+    import random  # noqa: PLC0415
+
+    bank = load_rollout_bank(
+        _resolve_rollout_bank(args.rollout_bank, Path(getattr(args, "dataset_cache_dir", "/tmp/dataset_cache")))
+    )
+    dataset_root = _ensure_dataset_extracted(
+        dataset_dir=Path(args.dataset_dir) if args.dataset_dir else None,
+        dataset_archive=Path(args.dataset_archive) if args.dataset_archive else None,
+        download_hf_dataset=bool(args.download_hf_dataset),
+        cache_dir=Path(args.dataset_cache_dir),
+    )
+    scenes = load_pilot_scenes(dataset_root, args.split)
+    img_cache = Path(args.image_cache_dir)
+
+    # Optionally reuse natural visual cues / reasons produced by base 4B in an earlier rollout file
+    reason_by_img: dict[str, str] = {}
+    if args.base_rollout_jsonl and Path(args.base_rollout_jsonl).is_file():
+        with Path(args.base_rollout_jsonl).open("r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                img_p = ""
+                for msg in row.get("prompt", []):
+                    for part in msg.get("content", []):
+                        if isinstance(part, dict) and part.get("type") == "image":
+                            img_p = str(part.get("path", ""))
+                for comp in row.get("completions", []):
+                    txt = comp[0]["content"] if isinstance(comp, list) and comp else ""
+                    try:
+                        obj = json.loads(txt)
+                        if isinstance(obj, dict) and isinstance(obj.get("reason"), str) and obj["reason"].strip():
+                            reason_by_img[Path(img_p).name] = obj["reason"].strip()
+                            break
+                    except Exception:
+                        pass
+
+    k_cap = int(args.k_cap)
+    if k_cap == 16:
+        grid = [
+            ("easy", 0.98),
+            ("easy", 0.90),
+            ("medium", 0.82),
+            ("medium", 0.70),
+            ("medium", 0.52),
+            ("hard", 0.35),
+            ("hard", 0.15),
+            ("hard", 0.02),
+        ]
+    elif k_cap == 5:
+        grid = [
+            ("easy", 0.95),
+            ("easy", 0.75),
+            ("medium", 0.55),
+            ("hard", 0.35),
+            ("hard", 0.10),
+        ]
+    else:
+        grid = [
+            ("easy", 0.98),
+            ("medium", 0.75),
+            ("medium", 0.50),
+            ("hard", 0.25),
+            ("hard", 0.02),
+        ]
+
+    rng = random.Random(int(args.seed))
+    out_path = Path(args.output_jsonl)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    rows_out: list[dict[str, Any]] = []
+    best_k_counts: dict[int, int] = {}
+    all_rewards: list[float] = []
+    for scene in scenes:
+        sid = scene["scene_id"]
+        arm_map = bank.get((args.split, sid))
+        if not arm_map or "1x_greedy" not in arm_map or args.route_arm not in arm_map:
+            continue
+        img_file = _prepare_resized_image(scene["image_path"], img_cache, sid, int(args.image_size))
+        prompt_msgs = _format_jev_messages(
+            str(img_file),
+            domain=scene["domain"],
+            target_description=scene["target_description"],
+            k_cap=k_cap,
+        )
+        reason = reason_by_img.get(img_file.name, f"Visual counting assessment for {scene['target_description']}")
+        completions = []
+        rewards = []
+        ks = []
+        for diff_lbl, conf in grid:
+            k_val = confidence_to_k(conf, k_cap=k_cap)
+            esle = _expected_sle_u_stat(
+                arm_map, k=k_val, route_arm=args.route_arm, n_boot=int(args.n_boot), rng=rng
+            )
+            cost_frac = 0.0 if k_cap <= 1 else (k_val - 1) / float(k_cap - 1)
+            rew = -esle - float(args.lambda_compute) * cost_frac
+            txt = json.dumps({"difficulty": diff_lbl, "reason": reason, "confidence": round(conf, 2)})
+            completions.append([{"role": "assistant", "content": txt}])
+            rewards.append(round(rew, 6))
+            ks.append(k_val)
+            all_rewards.append(rew)
+        best_i = max(range(len(rewards)), key=lambda i: rewards[i])
+        best_k_counts[ks[best_i]] = best_k_counts.get(ks[best_i], 0) + 1
+        rows_out.append({"prompt": prompt_msgs, "completions": completions, "rewards": rewards})
+
+    with out_path.open("w", encoding="utf-8") as f:
+        for row in rows_out:
+            f.write(json.dumps(row) + "\n")
+
+    stats = {
+        "mode": "counterfactual_u_stat",
+        "split": args.split,
+        "k_cap": k_cap,
+        "lambda_compute": float(args.lambda_compute),
+        "group_size": len(grid),
+        "n_scenes": len(rows_out),
+        "n_boot": int(args.n_boot),
+        "best_k_distribution": dict(sorted(best_k_counts.items())),
+        "mean_reward": round(statistics.mean(all_rewards), 6) if all_rewards else 0.0,
+    }
+    stats_path = out_path.with_suffix(".stats.json")
+    stats_path.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+    logger.info("Wrote counterfactual GRPO JSONL (%d rows, G=%d) -> %s | best_k=%s",
+                len(rows_out), len(grid), out_path, sorted(best_k_counts.items()))
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Jev VLM Offline GRPO sampler & evaluator.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -609,6 +769,23 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     m = sub.add_parser("merge-grpo")
     m.add_argument("--inputs", nargs="+", required=True)
     m.add_argument("--output-jsonl", required=True)
+
+    cf = sub.add_parser("build-counterfactual")
+    cf.add_argument("--rollout-bank", required=True)
+    cf.add_argument("--base-rollout-jsonl", default=None)
+    cf.add_argument("--split", default="orchestrator_train")
+    cf.add_argument("--k-cap", type=int, required=True)
+    cf.add_argument("--lambda-compute", type=float, required=True)
+    cf.add_argument("--route-arm", default="route_sigma_0.30")
+    cf.add_argument("--n-boot", type=int, default=128)
+    cf.add_argument("--image-size", type=int, default=DEFAULT_JEV_IMAGE_SIZE)
+    cf.add_argument("--seed", type=int, default=42)
+    cf.add_argument("--dataset-dir", default=None)
+    cf.add_argument("--dataset-archive", default=None)
+    cf.add_argument("--dataset-cache-dir", default="/tmp/dataset_cache")
+    cf.add_argument("--image-cache-dir", default="/tmp/jev_images")
+    cf.add_argument("--download-hf-dataset", action="store_true")
+    cf.add_argument("--output-jsonl", required=True)
     return p.parse_args(argv)
 
 
@@ -623,6 +800,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         cmd_calibrate(args)
     elif args.cmd == "merge-grpo":
         cmd_merge_grpo(args)
+    elif args.cmd == "build-counterfactual":
+        cmd_build_counterfactual(args)
 
 
 if __name__ == "__main__":

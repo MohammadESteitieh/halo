@@ -20,8 +20,8 @@ test_size: 0.10
 
 # --- Offline GRPO Hyperparameters ---
 loss_type: dapo
-advantage_method: quantile_norm
-kl_beta: 0.04
+advantage_method: z_norm
+kl_beta: 0.02
 min_log_prob: -3.0
 initial_min_log_prob: -0.5
 drop_degenerate_groups: true
@@ -30,10 +30,10 @@ drop_degenerate_groups: true
 bf16: true
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
-num_train_epochs: 2.0
+num_train_epochs: 3.0
 gradient_accumulation_steps: 16
 gradient_checkpointing: true
-learning_rate: 5.0e-05
+learning_rate: 1.0e-04
 weight_decay: 0.01
 lr_scheduler_type: cosine
 warmup_steps: 5
@@ -52,7 +52,7 @@ output_dir: /tmp/jev_grpo_k16
 save_strategy: epoch
 eval_strategy: steps
 eval_steps: 20
-save_total_limit: 2
+save_total_limit: 3
 save_only_model: true
 logging_steps: 2
 logging_first_step: true
